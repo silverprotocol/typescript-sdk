@@ -25,6 +25,7 @@ It takes ai 6 from 6.0.260 on and ai 7 from 7.0.70 on. What was tested with whic
 ```ts
 import { streamText } from "ai";
 import { openai } from "@ai-sdk/openai";
+import type { AgEvent } from "@silverprotocol/core";
 import { createVercelNormalizer } from "@silverprotocol/vercel-ai";
 
 // Call streamText as usual — this package normalizes what it emits.
@@ -34,14 +35,20 @@ const result = streamText({
   prompt: "call the echo tool",
 });
 
+// `input` is the AgInput that a client sent, and that this run is for. A `start` can come without an id: make one, and store it with the input.
+const inputIds = [input.inputId ?? crypto.randomUUID()];
+const forInput = (ev: AgEvent): AgEvent => (ev.type === "turn.start" ? Object.assign({}, ev, { inputIds: [...inputIds] }) : ev);
+
 const n = createVercelNormalizer();
-const agEvents = [];
+const agEvents: AgEvent[] = [];
 // fullStream is the typed TextStreamPart stream (on ai v7 it is aliased to
 // `result.stream` — both names work across the supported range).
 for await (const native of result.fullStream)
-  agEvents.push(...n.push(native)); // one TextStreamPart → 0+ AgEvents
-agEvents.push(...n.flush());        // seal anything still open
+  agEvents.push(...n.push(native).map(forInput)); // one TextStreamPart → 0+ AgEvents
+agEvents.push(...n.flush().map(forInput));        // seal anything still open
 ```
+
+**Put the input's id on the turn,** as `forInput` does here: without it, a client can't answer a question or send a tool's result. See [Put the input's id on the turn](https://github.com/silverprotocol/typescript-sdk/tree/main/packages/core#put-the-inputs-id-on-the-turn) in core's README.
 
 `push()` returns the `AgEvent[]` synthesized from each native
 `TextStreamPart`; `flush()` drains buffered end-of-stream state. Any
@@ -119,9 +126,15 @@ as success:
 ```
 
 **Read the pause from `outcome.type`,** not from `finishReason`: a reply that was
-also cut short keeps `token_limit`, `safety_blocked` or `other` there. You can
+also cut short keeps `token_limit`, `refusal`, `safety_blocked` or `other` there. You can
 answer its asks too. An older `ai` or provider package can report a failed or
 cut-off reply as `other`, so with an ask open it closes paused as well.
+
+**With Anthropic, `finishReason` can be `pause_turn`: the reply isn't finished, though nothing went
+wrong.** Nobody is asked. Start a run with your stored messages as they are, so that the model can go on.
+Newer versions of the SDK often go on by themselves while a tool of Anthropic's is still at work and
+the run may take another step; then you never see it. A turn that waits for an answer or a result says
+`paused` instead.
 
 **For most apps, `createVercelInput()` prepares the answer:** see
 [From a client's input to `streamText`](#from-a-clients-input-to-streamtext). It checks the set of
@@ -140,6 +153,7 @@ const found = new Set(replies.flat().map((part) => (part.type === "tool-approval
 const refuseAll = unclear || asks.some((ask) => !found.has(ask.askId)); // or a request that your messages don't have
 const answers = { role: "tool" as const, content: asks.map((ask) => ({
   type: "tool-approval-response" as const, approvalId: ask.askId, approved: !refuseAll && decisions[ask.askId] === true,
+  ...(ask.metadata?.["vercel/providerExecuted"] === true ? { providerExecuted: true } : {}), // or the provider never gets the answer
 })) };
 streamText({ model, tools, messages: [...storedMessages, answers] }); // a new normalizer for this run
 ```
@@ -148,6 +162,12 @@ streamText({ model, tools, messages: [...storedMessages, answers] }); // a new n
   too."** at the end of its `message`: live, on the paused turn, in `openAsks()`, and when it is asked
   again. Then the call has arguments that this package can't pass on to clients. So show the `message`
   with each question, and not only the call. Your server has all of them, in the SDK's own messages.
+  Look at them there before you store the messages as JSON text, which can't hold every value.
+- **With a tool that the provider runs, a question also says so if a number in its call may have been
+  rounded:** a whole one beyond 2^53 - 1, or a fraction with more than 15 digits. The SDK has read the call by
+  then, so its messages have the rounded number, too, and the provider goes by its own. Not every rounded
+  number can be told. So let such a tool take long ids and exact amounts as text, not as numbers. If you
+  can't change it, a middleware around the model (`wrapLanguageModel`) still gets the call's `input` as text.
 - **Keep the AI SDK's own messages after every run,** also without an approval:
   `await result.responseMessages` with ai 7, `(await result.response).messages` with ai 6.
   With ai 7, the second one holds only the run's last step. Earlier tool calls and results
@@ -172,8 +192,10 @@ streamText({ model, tools, messages: [...storedMessages, answers] }); // a new n
 - **The result lands in the new turn,** as a tool message with the same
   `toolCallId`. The earlier turn stays paused in the record.
 - **A tool the provider runs** (a hosted MCP server) has
-  `metadata["vercel/providerExecuted"]` on its ask. Answer it the same way and run
-  nothing yourself. Its approved result comes back under a new `toolCallId`.
+  `metadata["vercel/providerExecuted"]` on its ask. Its answer needs
+  `providerExecuted: true`, as in the example: without it the SDK doesn't send the answer on, neither a
+  yes nor a no, and the tool never runs. `createVercelInput()` sets it. Run nothing yourself. Its
+  approved result comes back under a new `toolCallId`.
 
 A request that became an ask has no `ext.vercel.frame`. One your `toolApproval`
 policy (ai 7) answered by itself makes no ask and keeps its frame, without the
@@ -353,16 +375,38 @@ where only its `ui` was before.
 
 ### What any other tool returns
 
-This is for a tool that you write with `tool()`, also if its object only looks like an MCP result, and
-for a tool that the provider runs, such as a web search. It holds for each piece that a tool yields, too.
+This is for a tool that you write with `tool()`, also if its object only looks like an MCP result,
+for a tool that the provider runs, such as a web search, **and for an MCP tool for which you give
+`tools({ schemas })` an `outputSchema`:** the SDK then hands on the plain value alone, not MCP's result. It holds for each piece that a tool yields, too.
 
-- **A text goes out once, in `content`.** Up to 1.0.0-rc.32 it stood in `structuredContent`, too: **code
-  that read a text there must read `content`.**
-- **Every other value** (an object, a list, a number, `true`, `false` or `null`) is in
-  `structuredContent`, and in `content` as JSON text.
+- **A text goes out as one `text` block in `content`.**
+- **Every other value** (an object, a list, a number, `true`, `false` or `null`) is one `data` block
+  there: `{ type: "data", name, data }`, with the tool's name and the value as it is. It stands inside
+  the tool's result: go by that, and not by the `name` alone, which a `data` block of your own can have
+  too.
 
-If you name a view for the tool with `toolView`, the value is in `uiData` as well, also a text.
-Events that you stored earlier keep a text in both places.
+**Up to 1.0.0-rc.36 such a value was in `structuredContent`, and in `content` as JSON text. Code that
+read it there finds nothing now, and no error says so: read `data` of the block.** Events that you
+stored earlier keep the old form (up to 1.0.0-rc.32 a text was in `structuredContent`, too), so read
+both:
+
+```ts
+import type { AgBlock } from "@silverprotocol/core";
+
+/** What a tool returned, from its result in a stored message. */
+function valueOf(result: Extract<AgBlock, { type: "tool-result" }>): unknown {
+  if (result.structuredContent !== undefined) return result.structuredContent; // stored earlier, or an MCP tool's
+  const [only] = result.content;
+  return only?.type === "data" ? only.data : only?.type === "text" ? only.text : undefined;
+}
+```
+
+If you name a view for the tool with `toolView`, the value is in `uiData` as well, also a text. That is
+this package's own choice, for the view; the specification doesn't ask for it here.
+
+**A failed call:** a tool of yours that throws has the text of its failure in `content` and `errorText`,
+and no `data` block. A call that failed on a hosted MCP server has its record as a `data` block and the
+text of the failure in `errorText`.
 
 ### Summaries of a long conversation
 
@@ -386,6 +430,13 @@ Anthropic also places in the documents you gave the model. Citations of other do
 
 - **Titles, addresses and file names can be private,** for example from a file search. They
   go to every client that gets the events.
+- **In an address, `[removed]` stands for a user name and a password, and for a known form of a key.**
+  The rest stays as it was, also what signs a link to a stored file. A link that needed what was taken
+  out may not open any more. A title or a file name that is nothing but an address is read the same way.
+  This finds the usual forms, not every one.
+- **Words stay as they came:** the answer, a quoted text, a title, a file name. So a login or a key can
+  stand in them, and it goes out. Don't put one where a model or a page can repeat it. If one can stand
+  there all the same, look through these texts on your server before you send the events.
 - **The provider's terms can say how long you may keep sources,** and who may see them.
 
 **A file that the model made is a block in the answer:** `image`, `audio` or `file`, with its
@@ -427,13 +478,13 @@ the events.
 | The model's thinking | `delta` of `reasoning.delta` |
 | What the model gives a tool | `input` of `tool.args.assembled`; `delta` of `tool.args.delta` |
 | The arguments that a call ran with, as they were, also those that a person changed in an approval | `executedInput` of `tool.done` |
-| The whole result of your own tool | `content` of `tool.done`; `structuredContent` of `tool.done` |
+| The whole result of your own tool | `content` of `tool.done` |
 | The whole result of an MCP tool, its `_meta` included | `_meta` of `tool.done`; `content` of `tool.done`; `structuredContent` of `tool.done`; `uiData` of `tool.done` |
-| What a tool that the provider runs found, such as a web search or a loaded page | `content` of `tool.done`; `structuredContent` of `tool.done` |
-| What a file search that the provider runs found, with the text of the documents (OpenAI, Google) | `content` of `tool.done`; `structuredContent` of `tool.done` |
+| What a tool that the provider runs found, such as a web search or a loaded page | `content` of `tool.done` |
+| What a file search that the provider runs found, with the text of the documents (OpenAI, Google) | `content` of `tool.done` |
 | What a tool's failure says. **Only with `carryErrorText: true`;** without it, a fixed text | `content` of `tool.done`; `errorText` of `tool.done` |
 | What names or quotes a document the model was given: title, file name, media type, provider metadata | `citations` of `ext.vercel.citations`; `providerMetadata` of `source`; `source` of `source`; `providerMetadata` of `text.delta`; `providerMetadata` of `text.end`; `providerMetadata` of `text.start` |
-| The address and title of a link or a web page | `source` of `source`; `citations` of `text.end`; `content` of `tool.done`; `structuredContent` of `tool.done` |
+| The address and title of a link or a web page | `source` of `source`; `citations` of `text.end`; `content` of `tool.done` |
 | A file the model made | `block` of `content.block`; `ext.vercel.frame` of the kind `reasoning-file` |
 | The summary of a long conversation (Anthropic); OpenAI's is sealed. **Only with `carrySummary: true`;** without it, the sign that there is one | `block` of `content.block` |
 | Google's search display, which can hold what was searched for | `html` of `display.required` |
@@ -659,10 +710,13 @@ agEvents.push(...n.flush());
   out a count that a step doesn't report.
 
 **Known forms of keys are removed from what a provider or the SDK writes beside the answer,**
-such as the metadata of a text or the details of a refusal. Not from what a later request has
+such as the metadata of a text or the details of a refusal, and from the words of a question for an
+approval and of a no. Not from what a later request has
 to return unchanged: a signature, a sealed value, a quote in a citation. Nor from the ids by which
 calls, texts and messages are found, or from content: what the model, a tool, a page or your app
-wrote.
+wrote. The address of
+a source or a citation is the exception: `[removed]` stands there for a user name and a password, and
+for a known form of a key.
 
 ### When your step limit stops the run
 
@@ -722,7 +776,7 @@ for one, repeats its `instructions` and your tools.
   event leaves a gap in `seq`, and the client stops updating until it gets a snapshot.
 - **Only what can repeat your request is cleaned:** known forms of keys in an error, and the
   authorization and headers of an MCP server's settings. The rest is as the provider sent
-  it, so a key that the model or a tool writes stays in.
+  it, so a login or a key that the model, a tool or a page writes stays in, also in an address.
 
 ### If you turn on `streamRetries`
 
@@ -812,7 +866,7 @@ const weather = noticeOf("thread-1", 41, [{ type: "data", name: "weather", data:
 
 To give your users a file that the agent made, see
 [Files on your server](https://github.com/silverprotocol/typescript-sdk#files-on-your-server).
-A plain tool that returns an object with the link puts it into `structuredContent`; an
+A plain tool that returns an object with the link puts it into a `data` block of its result; an
 MCP tool can return a `resource_link`, which becomes a `resource-link` block.
 
 ### Block ids
@@ -957,8 +1011,18 @@ you. `closeCalls()` below is for an app without it: `close()` does the same and 
   client chose.
 - **Set `experimental_toolApprovalSecret` in every app that asks for approvals.** It makes the SDK sign each approval request and check the signature when the
   answer comes back, so a request that your server did not make, or whose arguments were
-  changed, runs nothing. It does not replace the points above: a client can still answer a
-  real request, and the rest of a history is not signed.
+  changed in the stored messages, runs nothing. It covers no more than those messages, and
+  does not replace the points above: a client can still answer a real request, and the rest of a
+  history is not signed.
+- **If your own code changes what a tool gets, do it where the person is then shown what will run:** in
+  `experimental_refineToolInput` (ai 7), in the tool's schema, or in a middleware around the model. The card
+  then has the value as the tool's schema adjusted it. **Never
+  change the input object in a callback,** such as `needsApproval`, `onStepFinish` or `onToolExecutionStart`:
+  only look at it there. Otherwise a person can say yes to one thing, and the tool runs with another.
+  If the SDK's request already has other arguments than the card, the question ends with "Not all details
+  of this call can be shown." and so on, also if a transform of your own rewrote only one of the two; of a later change it can't say anything. The result says afterwards what the tool ran with (`executedInput`). For that to be right, give
+  new messages back in `prepareStep`, and leave the objects in the old ones as they are; or the result
+  can name arguments that the tool never got.
 - **After Stop, when a run fails, or when the user writes something new instead of answering,
   take the open requests out of your store first.** That is what stops a late yes; a refusal in
   the messages does not. A yes that comes later still runs the tool, also after the user's next
@@ -976,6 +1040,11 @@ you. `closeCalls()` below is for an app without it: `close()` does the same and 
   refusal would reach the provider as a result without its call. The next request then doesn't
   mention that call. We saw this in the requests that the SDK makes for OpenAI; what the
   service itself does with a request left open, we have not run.
+- **A yes for such a tool goes out again with every later request.** So if the run with that yes was
+  stopped or broke off, and brought no result of the tool, set `approved: false` on that answer in your
+  stored messages before the next run; a no behind the yes isn't sent. Otherwise the tool can still run,
+  also after Stop. `close()` of `createVercelInput()` does it for you, also if a part of the reply is
+  stored. How the provider takes a no after a yes, we have not run.
 - **If the run that you started with an answer fails or is stopped, keep its results.** The
   approved tools have run by then, and without their results the model may ask for them again.
   Never report such a call as refused. If the run ended with an error that the provider
@@ -1090,7 +1159,8 @@ async function goOn(stored: ModelMessage[], given: AgGiven[], host: AgHostWord<n
   without a result; with another framework it can be otherwise. Such a yes is in `refused` as
   `reply-not-applicable`, and the question in `missing` has `runBy: "client"`: tell the sender that
   the tool's result is what's missing. To ask the person first, let the client ask before it runs
-  the tool.
+  the tool. If such a call can't be shown whole, its question ends otherwise in `openAsks()` than it did
+  live: it says that the call shouldn't run. The stream can't know which tools your clients run.
 - **A client's tool can give text and data** (`content` and `structuredContent`). The model gets
   both, and so does the card. Pictures and files go to the card. The model gets them only with
   `resultFiles`: `"file"` with ai 7, `"file-data"` with ai 6. Try it with your provider first: some
@@ -1138,7 +1208,10 @@ async function goOn(stored: ModelMessage[], given: AgGiven[], host: AgHostWord<n
 - **Changed arguments** need `checkEdit(toolName, input)`: give back what the tool's schema makes
   of them, or `undefined` if they don't fit or this person may not ask for them. The call runs only
   if the schema leaves them as the person wrote them. With `experimental_toolApprovalSecret` they
-  are always refused, because the signature covers the original. The card keeps the model's own
+  are always refused, because the signature covers the original. **If you set that secret, say
+  `signedApprovals: true` here, too:** the converter can't see the secret, and `support.editedInput`
+  would tell your clients to offer what can't work. `checkEdit` isn't asked then. The switch only
+  says how your app is set up; it signs and protects nothing. The card keeps the model's own
   arguments, and its result says what the call ran with (`executedInput`). So every client can read what a
   person writes there: tell them, and don't ask for a password that way. `checkEdit` can't be
   `async`: a promise counts as a no.
@@ -1163,8 +1236,10 @@ async function goOn(stored: ModelMessage[], given: AgGiven[], host: AgHostWord<n
   server does.** A check of the address alone isn't enough: a host that you don't know can lead to an
   address inside your own network, by its name or by a redirect, and the sender would reach through your
   server what they can't reach themselves. The link stays in your stored messages, and each later run
-  opens it again. A link to a file that is no picture needs its `mediaType`. A file id is always left
-  out, and so is a link in the result of a client's tool.
+  opens it again. A link to a file that is no picture needs its `mediaType`. A link in the result of a
+  client's tool is always left out.
+- **A file that was uploaded to the provider before is left out unless you allow it,** see
+  [A file that was uploaded before](#a-file-that-was-uploaded-before).
 - **A client sets nothing of a run unless you let it.** Say in the setup what a sender may choose:
   `temperature: true`, `topP: true`, `stopSequences: true`, `toolChoice: true`, `reasoning: true`
   (ai 7), a model through `model(name)`, and with `maxTokens` the most output tokens that it may
@@ -1173,31 +1248,82 @@ async function goOn(stored: ModelMessage[], given: AgGiven[], host: AgHostWord<n
   higher number, is in `notApplied`. If not every person may choose the same, make a converter for
   each kind of person.
 
-### A question that a tool asks the person
+### A file that was uploaded before
 
-**To ask the person a real question from a tool, give the tool no `execute`, and name it in
-`clientTools`.** The turn then pauses, and the call is in `openCalls`. By itself that is no question:
-a client finds the words only in the call's arguments. To send one, push
-`{ type: "__host_ask__", ask: { askId, kind: "form", toolCallId, message } }` when `fullStream` gives
-you that `tool-call`, and store the question with its `toolCallId`. The turn then lists it in `asks`.
-**The answer comes under your `askId`, which `answers()` doesn't know.** So give it the tool's result
-in its place:
+**With ai 7, a user's message can name a file that the provider has already.** The function
+`uploadedFile` says which file an id stands for. **It gets the id alone, and not who sent it. So make
+the converter for each request, with only this person's files:**
 
 ```ts
-import type { AgGiven, AgHitlAnswer, AgPendingAsk } from "@silverprotocol/core";
+import { createVercelInput } from "@silverprotocol/vercel-ai";
 
-// `open`: the entry of `input.openAsks()` for the call that your stored question belongs to.
-function asResult(answer: AgHitlAnswer, open: AgPendingAsk): AgGiven {
-  const { reply, status } = answer;
-  if (status === "resolved" && reply === undefined) return {}; // no answer yet: `check()` says that it's missing
-  if (status !== "resolved" || open.ask.toolCallId === undefined) return { answers: [{ askId: open.ask.askId, status: "declined" }] };
-  const text = typeof reply === "string" ? reply : JSON.stringify(reply);
-  return { results: [{ toolCallId: open.ask.toolCallId, content: [{ type: "text", text }] }] };
+// What `uploadFile()` gave as `providerReference`, such as { openai: "file-…" }, by the id that you gave the client.
+type Uploads = ReadonlyMap<string, Record<string, string>>;
+
+// `loadFiles`: the files of this one person, from your store. `userId`: from your own sign-in, never from the input.
+async function converterFor(userId: string, loadFiles: (userId: string) => Promise<Uploads>) {
+  const files = await loadFiles(userId);
+  return createVercelInput({ uploadedFile: (fileId) => files.get(fileId) });
 }
 ```
 
-Find the stored question by the answer's `askId` first, and take the call from there, never from the
-client. An answer that finds none counts for nothing.
+- **Never look in the files of everybody.** The id of any file in your account would then open it to
+  whoever sends that id.
+- **The model gets only what your function gives,** never the id that was sent. Without the function,
+  or if it gives `undefined`, the file is left out and named in `notApplied`.
+- **Give `undefined` for a file that this run's provider doesn't have.** The run would fail, and so
+  would each later one, because the message is stored. For the same reason, take such parts out of
+  the stored messages before you change the provider.
+- **Leave the function out with ai 6:** every run with such a message fails there.
+- **A file that is no picture needs its `mediaType`.** Google needs the exact one for a picture, too.
+- **A file id in the result of a client's tool is always left out.**
+
+### A question that a tool asks the person
+
+**To ask the person a real question from a tool, give the tool no `execute`, and name it in
+`questionTools`,** for the normalizer and for the converter:
+
+```ts
+import type { AgGiven, AgHostWord } from "@silverprotocol/core";
+import { createVercelInput, createVercelNormalizer, type VercelPause, type VercelQuestionTools, type VercelToolOutput } from "@silverprotocol/vercel-ai";
+
+const questionTools: VercelQuestionTools = {
+  ask_user: (input) => {
+    const question = typeof input === "object" && input !== null && !Array.isArray(input) ? input["question"] : undefined;
+    return typeof question === "string" ? { message: question } : undefined; // the model wrote it
+  },
+};
+
+const newNormalizer = () => createVercelNormalizer({ questionTools }); // one for each run
+const converter = createVercelInput({ questionTools });
+
+// `pause`: your stored messages. `given`: what clients sent. `host`: as in the example above.
+const answersOf = (pause: VercelPause, given: AgGiven[], host: AgHostWord<VercelToolOutput>) => converter.answers(pause, given, host);
+```
+
+When the run stops for such a call, the package sends one `hitl.ask` and lists it in the `asks` of
+the paused turn. `answers()` takes the reply as the tool's result: a text as it is, anything else as
+JSON. A no reaches the model as a refused call.
+
+- **The question is what your function makes of the call's arguments, and a model wrote those.** It
+  can ask for anything, a password too. So check them, or put words of your own around them. The
+  package adds no words and sets no limit on their length.
+- **With a `schema` it is a form, without one a text.** A form's answer isn't checked against the
+  schema: a client can send anything, and the model reads it. Check it before `answers()` if that
+  matters.
+- **Your function has to give the same question each time.** The converter makes it again from the
+  stored call. It can't be `async`. It gets the arguments as JSON has them: a date is a text.
+- **An answer counts only for its pause, and once.** The `askId` is made from the call's id, the
+  tool's name and the arguments, so an answer to another question finds nothing. The same question
+  under the same call id has the same `askId` again. So take a pause out of your store before you use
+  an answer to it, as in the example above.
+- **If it gives `undefined`, or a schema nested too deep to send, nobody is asked.** The call then stands in `openCalls`, and takes a
+  client's result if the tool is in `clientTools`, too. Otherwise end it with `deny`.
+- **Give the tool no `needsApproval`:** the SDK then asks for a yes, no question comes, and
+  `answers()` refuses the yes.
+- **Don't push a `__host_ask__` for the same call.** If one is open when the run stops, the package
+  sends no second question, and `answers()` doesn't know yours. If you ask with a `__host_ask__` of
+  your own today, nothing changes as long as the tool isn't in `questionTools`.
 
 ### A message while the run goes on
 
@@ -1245,6 +1371,17 @@ What this package sends in another way than an earlier version did, for the same
 same options. The events before and after are in `mapping-changes.json`.
 
 <!-- mapping changes: begin -->
+- **1.0.0-rc.37 (1.0), 0.12.39 (0.12): A known key and a login in a web address go out in no words of a question any more, its `message`, its `reason` and what its choices say: `[removed]` stands for it, so a person sees that something stood there. Other words stay letter for letter, also a signed link to a stored file.** Security notice: SP-2027-01-01-7. No count changes. Events and messages you stored before: a question that you stored keeps its words. `openAsks()` cleans what it gives back; clean your own copy with `publicAskText()` of `@silverprotocol/core` before you show it again.
+- **1.0.0-rc.37 (1.0): A question for an approval that says that not all details of its call can be shown has no `grantModes`, also with the option of that name: it takes a plain yes or a no.** Security notice: SP-2026-12-30-4. No count changes. Events and messages you stored before: a question that you stored with modes keeps them, and a yes to it names one. To have it without them, end the pause with a stop and let it come again.
+- **1.0.0-rc.37 (1.0), 0.12.39 (0.12): A question for an approval says at the end of its `message` that not all details of its call can be shown, also when the SDK's request has other arguments than the card.** Security notice: SP-2027-01-01-3. No count changes. Events and messages you stored before: a question that is still open doesn't say it. Compare the call's `input` in the SDK's own messages with the card before you pass on a yes.
+- **1.0.0-rc.37 (1.0), 0.12.39 (0.12): In the address of a source or a citation, `[removed]` stands for a user name and a password, and for a known form of a key. So it does in a title or a file name that is nothing but an address. The rest of it stays letter for letter.** Security notice: SP-2027-01-01-4. No count changes. Events and messages you stored before: they keep the address as it was. Take such parts out before you send them to a client again.
+- **1.0.0-rc.37 (1.0), 0.12.35 (0.12): With a tool that the provider runs, a question for an approval says at the end of its `message` when a number in the call may have been rounded.** Security notice: SP-2026-12-31-1. No count changes. Events and messages you stored before: a question that is still open doesn't say it, and the SDK's messages have the rounded number too.
+- **1.0.0-rc.37 (1.0), 0.12.35 (0.12): A question for an approval says in more cases than before that not all details of its call can be shown.** Security notice: SP-2026-12-30-4. No count changes. Events and messages you stored before: a question that is still open doesn't say it. Look at the call's `input` in the SDK's own messages before you pass on a yes.
+- **1.0.0-rc.37: What a tool returned stands once, as one `data` block in `content`, unless it is a text. Before, it stood in `structuredContent`, and in `content` as JSON text. A text stays as it was, and so does an MCP tool's result that has MCP's own form. An MCP tool for which your app gives `tools()` an `outputSchema` returns a plain value, and that one changes, too. A view that the app names for the tool still has the value in `uiData`, by this package's own choice.** Seen with made-up parts in the form of ai 7.1.21. No option brings the earlier value back. Code that read such a value in `structuredContent` reads `data` of the block. Stored events keep the old form, so read both. In stored events: a `tool.done` with a `structuredContent` and the same value as JSON text in its one block is from an earlier release, unless an MCP server or your app sent both
+- **1.0.0-rc.37: A result whose arguments are those of its call, with their members in another order, has no `executedInput`. Before, it had one, as if a person had changed them.** Seen with made-up parts in the form of ai 7.1.21. No option brings the earlier value back. Stored events don't tell which release wrote them.
+- **1.0.0-rc.37: When Anthropic's model refuses, `finishReason` is `refusal`. Before, it was `safety_blocked`. OpenAI's refusal stays `safety_blocked`, because the SDK gives no word of its own for it.** Seen with ai 7.1.21 and Anthropic's provider package, with a made-up reply. No option brings the earlier value back. If you count blocked replies by `safety_blocked` alone, count `refusal` too. In stored events: a `turn.done` with `safety_blocked`, whose last message has `rawFinishReason` `refusal` in its `metadata`, comes from an earlier release
+- **1.0.0-rc.37: When Anthropic paused a reply that isn't finished, `finishReason` is `pause_turn`. Before, it was `stop`, as for a finished one. A turn that waits for an answer or a result says `paused`, as before.** Seen with ai 7.1.21 and Anthropic's provider package, with a made-up reply. No option brings the earlier value back. To let the model go on, start a run with your stored messages as they are. In stored events: a `turn.done` with `stop`, whose last message has `rawFinishReason` `pause_turn` in its `metadata`, comes from an earlier release
+- **1.0.0-rc.37: A question that your app reports after the run's last part leaves the `finishReason` of a reply that was cut short or blocked as it was, such as `token_limit`. Before, it was `paused`.** With `{"hostCompletion":true}`. Seen with made-up events in the form of ai 7.1.21. No option brings the earlier value back. Read the pause from `outcome.type`, not from `finishReason`. Stored events don't tell which release wrote them.
 - **1.0.0-rc.33: A question for an approval says at the end of its `message` when its call has arguments that can't be shown. Before, nothing in the question said so.** Seen with made-up arguments in the form of ai 6.0.260 to 7.1.21. No option brings the earlier value back. Show the `message` with each question, and not only the call. Stored events don't tell which release wrote them.
 - **1.0.0-rc.33: A run that ended well has no `usage` on `turn.done` if one of its steps reported no count at all. Before, the SDK's total stood there, which counts such a step as 0 and read as the whole. Each step's own counts stand on its `message.end`, as before.** Seen with ai 6.0.260, 7.0.70 and 7.1.21, with a scripted model. No option brings the earlier value back. If a turn has no `usage`, add up those of its messages: that is the least it was. In stored events: a `turn.done` that ended well and has a `usage`, though a message of the model in that turn has none on its `message.end`, comes from an earlier release
 - **1.0.0-rc.33: A step broke off, and your app reports the failure with only some counts: a count that it doesn't report is left out. Before, that of the finished steps stood there alone and read as the whole. A reported count below zero counts as none.** Seen with made-up events in the form of ai 7.1.21. No option brings the earlier value back. Report every count that you know. Stored events don't tell which release wrote them.

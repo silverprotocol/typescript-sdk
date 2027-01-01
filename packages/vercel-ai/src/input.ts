@@ -28,19 +28,32 @@ import {
   withoutLogins,
   HOST_STARTED,
   HOST_TOOL_RESULT,
+  publicAskText,
   publicErrorText,
   RESULT_UNKNOWN,
   type JsonValue,
   usesGrantModes,
 } from "@silverprotocol/core";
 import { ownWords, withNotShown } from "./not-shown.js";
+import { questionOf, type VercelQuestionTools } from "./question.js";
 
 /** A user's message as `streamText` takes it.
  * @beta
  */
 export interface VercelUserMessage {
   role: "user";
-  content: ({ type: "text"; text: string } | { type: "file"; data: string; mediaType: string; filename?: string })[];
+  content: ({ type: "text"; text: string } | { type: "file"; data: string; mediaType: string; filename?: string } | VercelUploadedFile)[];
+}
+
+/** A file that the provider has already, see `uploadedFile` of {@link VercelInputSetup}. `data` is `{ type: "reference", reference }`,
+ *  as ai 7 takes it. It has no type here, because the types of ai 6 don't know the form and wouldn't take the message.
+ * @beta
+ */
+export interface VercelUploadedFile {
+  type: "file";
+  data: any;
+  mediaType: string;
+  filename?: string;
 }
 
 /** What a call gave, as the AI SDK's messages hold it.
@@ -58,7 +71,7 @@ export type VercelToolFile = { type: "file"; data: { type: "data"; data: string 
  */
 export interface VercelToolMessage {
   role: "tool";
-  content: ({ type: "tool-approval-response"; approvalId: string; approved: boolean; reason?: string } | { type: "tool-result"; toolCallId: string; toolName: string; output: VercelToolOutput })[];
+  content: ({ type: "tool-approval-response"; approvalId: string; approved: boolean; reason?: string; providerExecuted?: boolean } | { type: "tool-result"; toolCallId: string; toolName: string; output: VercelToolOutput })[];
 }
 
 /** A pause: the AI SDK's messages that your server stored, the reply that asked among them. Never a client's.
@@ -103,11 +116,28 @@ export interface VercelInputSetup<Model = unknown> {
    *  call is refused, also where the tool asks for an approval: its result, or a no, settles it. */
   clientTools?: readonly string[];
   /**
+   * Your tools without `execute` that ask the person something, as the normalizer has them. The answer to such a question
+   * becomes the tool's result. It isn't checked against the question's `schema`: a sender can write anything there, and the
+   * model reads it as what the tool gave. Give the tool no `needsApproval`: a yes to it is refused.
+   */
+  questionTools?: VercelQuestionTools;
+  /**
    * Whether a link to a picture or file in a message may go to the model. The provider opens it, or your own server does,
    * where the SDK finds that the provider takes no such link. Without this function every link is left out. A link in the
    * result of a client's tool always is.
    */
   allowLink?: (url: string) => boolean;
+  /**
+   * The file that a sender names by an id, as the AI SDK takes one that was uploaded before: the providers' names, each with
+   * its own id for the file. `uploadFile` of ai 7 gives this as `providerReference`.
+   *
+   * **It isn't told who sent the message.** So make a converter with it for each request, once you know the person, and let it
+   * look only among that person's files: any id of your account would otherwise open its file to every sender. Load them
+   * before; it can't be `async`, and a promise counts as undefined. Give undefined for any other id, and for a file that the
+   * run's provider doesn't have. Without this function every file id is left out. Leave it out with ai 6, which can't send
+   * such a file.
+   */
+  uploadedFile?: (fileId: string) => Readonly<Record<string, string>> | undefined;
   /**
    * The model gets the pictures and files in the result of a client's tool: `"file"` with ai 7, `"file-data"` with ai 6. The
    * wrong one fails the run or gives a warning. Without it they are left out and named. Not every provider takes a file in a
@@ -120,6 +150,13 @@ export interface VercelInputSetup<Model = unknown> {
    * runs. Without this function, an answer that changes arguments is refused. Not `async`: a promise counts as undefined.
    */
   checkEdit?: (toolName: string, input: JsonValue) => unknown;
+  /**
+   * Your app gives `streamText` an `experimental_toolApprovalSecret`. The signature covers the original arguments, so the SDK
+   * takes no others: with `true`, `support.editedInput` is false, every answer that changes arguments is refused, and `checkEdit`
+   * isn't asked. This only says how your app is set up, and protects nothing by itself: a signed request is refused other
+   * arguments also without it.
+   */
+  signedApprovals?: boolean;
   /**
    * Your normalizer has the option `grantModes`. A yes then needs the stored questions, as `host.asks` of `answers()`.
    *
@@ -183,7 +220,8 @@ type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => typeof v === "object" && v !== null && !Array.isArray(v);
 const partsOf = (message: unknown): Rec[] => (isRec(message) && Array.isArray(message["content"]) ? message["content"].filter(isRec) : []);
 const roleOf = (message: unknown): unknown => (isRec(message) ? message["role"] : undefined);
-const isSame = (a: unknown, b: unknown): boolean => {
+/** Whether two JSON values say the same. The order of an object's members says nothing. */
+export const isSame = (a: unknown, b: unknown): boolean => {
   if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((v, i) => isSame(v, b[i]));
   if (!isRec(a) || !isRec(b)) return Object.is(a, b);
   const keys = Object.keys(a);
@@ -210,6 +248,8 @@ const WHY = {
   link: "The app doesn't allow this link.",
   linkType: "A link to a file needs its media type.",
   fileId: "This package takes no file by its id: send the file's bytes, as base64.",
+  noUpload: "The app doesn't allow this file id: send the file's bytes, as base64.",
+  uploadType: "A file by its id needs its media type.",
   empty: "Nothing of this message can be sent.",
   metadata: "The AI SDK's messages have no place for it.",
   yesReason: "The model doesn't see a reason on a yes.",
@@ -239,6 +279,10 @@ interface Waiting {
   byProvider: boolean;
   /** The answer that stands in the messages already: a run started with it and was cut short. A tool with a yes may have run. */
   answered?: { approved: boolean; reason?: string };
+  /** The call asks the person something, and the answer is its result. */
+  isQuestion: boolean;
+  /** Of the arguments that a person changed, something is taken out of the question. */
+  isCut: boolean;
   /** What the tool gets, as the messages hold it. */
   input: unknown;
   /** Another call of this reply has the same id and its result. */
@@ -258,7 +302,7 @@ const modelsInput = (input: unknown): { input?: JsonValue } => {
     return {}; // no JSON, so nothing that a server could show
   }
 };
-function readWaiting(messages: readonly unknown[], { clientTools = [] }: Pick<VercelInputSetup, "clientTools">): Waiting[] {
+function readWaiting(messages: readonly unknown[], { clientTools = [], questionTools }: Pick<VercelInputSetup, "clientTools" | "questionTools">): Waiting[] {
   type Call = { id: string; toolName: string; at: Waiting["at"]; byProvider: boolean; done: boolean; input: unknown; request?: Waiting["request"]; approvalId?: string; ownId?: string; edited?: JsonValue; message?: string; reason?: string };
   const calls: Call[] = [];
   const answered = new Map<string, NonNullable<Waiting["answered"]> & { message: number }>();
@@ -312,7 +356,9 @@ function readWaiting(messages: readonly unknown[], { clientTools = [] }: Pick<Ve
   const keys = new Map<string, number>();
   return waiting.map((call) => {
     const { id: toolCallId, approvalId, ownId, edited, request, reason } = call;
-    const message = call.message ?? (edited !== undefined ? JSON.stringify(edited) : undefined);
+    const written = edited !== undefined ? JSON.stringify(edited) : undefined;
+    const message = call.message ?? written;
+    const isCut = written !== undefined && publicAskText(written) !== written; // then the question doesn't show all that runs
     const before = answerOf(call);
     const name = approvalId !== undefined ? `approval ${approvalId}` : `call ${toolCallId}`;
     // The SDK can't go on with a yes for a tool without `execute`: only the client's result, or a no, settles such a call. A yes
@@ -320,25 +366,28 @@ function readWaiting(messages: readonly unknown[], { clientTools = [] }: Pick<Ve
     const isClients = !call.byProvider && clientTools.includes(call.toolName);
     const nth = (keys.get(name) ?? 0) + 1;
     keys.set(name, nth);
-    const ask = withNotShown({
+    const question = request === undefined && !call.byProvider ? questionOf(questionTools, call.toolName, toolCallId, call.input) : undefined;
+    const ask = withNotShown(question ?? {
       askId: approvalId ?? toolCallId,
       kind: approvalId !== undefined ? ("approval" as const) : ("form" as const),
       toolCallId,
-      ...(message !== undefined ? { message } : {}),
-      ...(reason !== undefined ? { reason } : {}),
+      ...(message !== undefined ? { message: publicAskText(message) } : {}),
+      ...(reason !== undefined ? { reason: publicAskText(reason) } : {}),
       ...(call.byProvider ? { metadata: { "vercel/providerExecuted": true } } : {}),
-    }, edited === undefined ? call.input : undefined); // changed arguments stand whole in the message
+    }, edited === undefined ? call.input : undefined, call.byProvider, isClients, isCut); // changed arguments stand in the message
     return {
       open: {
         ask,
         key: nth === 1 ? name : `${name} (${nth})`,
         ...(call.toolName !== "" ? { toolCall: { name: call.toolName, ...(edited === undefined ? modelsInput(call.input) : {}) } } : {}),
-        ...(isClients ? { runBy: "client" as const } : {}),
+        ...(isClients && question === undefined ? { runBy: "client" as const } : {}),
         ...(unclear.has(call.at.message) ? { unclear: true as const } : {}),
         ...(before?.approved === true && !isClients ? { mayHaveRun: true as const } : {}),
       },
       toolName: call.toolName,
+      isQuestion: question !== undefined,
       input: edited === undefined ? call.input : undefined,
+      isCut,
       at: call.at,
       byProvider: call.byProvider,
       isOld: call.at.message < lastOther,
@@ -369,7 +418,23 @@ function linkOf(block: { [k: string]: unknown }, setup: VercelInputSetup): { dat
   return media === "" ? WHY.linkType : { data: address, mediaType: media, ...nameOf(block) };
 }
 
-/** The user's messages: texts, files with their bytes, and the links that the app allows. Never an id, a role or metadata of the sender's. */
+/** A block's file that the provider has already, if the app knows it for this person, or why it stays out. Only what the app gives goes on, never the sender's id. */
+function uploadOf(block: { [k: string]: unknown }, setup: VercelInputSetup): VercelUploadedFile | string | undefined {
+  const { type, fileId, mediaType } = isRec(block["source"]) ? block["source"] : {};
+  if (type !== "file" || typeof fileId !== "string" || setup.uploadedFile === undefined) return undefined;
+  let reference: Record<string, string> = {};
+  try {
+    const known = notAPromise<unknown>(setup.uploadedFile(fileId));
+    if (isRec(known)) reference = Object.fromEntries(Object.entries(known).filter((one): one is [string, string] => typeof one[1] === "string" && one[1] !== ""));
+  } catch {
+    // a function that throws: no
+  }
+  if (Object.keys(reference).length === 0) return WHY.noUpload;
+  const media = text(mediaType) || (block["type"] === "image" ? "image/*" : "");
+  return media === "" ? WHY.uploadType : { type: "file", data: { type: "reference", reference }, mediaType: media, ...nameOf(block) };
+}
+
+/** The user's messages: texts, files with their bytes, and the links and uploaded files that the app allows. Never an id, a role or metadata of the sender's. */
 function readUsers(messages: readonly unknown[], at: AgInputPath, refused: AgInputRefused[], notApplied: AgInputLeftOut[], setup: VercelInputSetup): { native: VercelUserMessage[]; ids: { id: string }[] } {
   const native: VercelUserMessage[] = [];
   const ids: { id: string }[] = [];
@@ -384,10 +449,10 @@ function readUsers(messages: readonly unknown[], at: AgInputPath, refused: AgInp
       if (b["type"] === "text" && typeof b["text"] === "string") return void content.push({ type: "text", text: b["text"] });
       const leaveOut = (reason: string): void => void notApplied.push({ path: [...path, "content", j], reason });
       if (!["image", "audio", "file", "document"].includes(text(b["type"]))) return leaveOut(WHY.block);
-      const file = fileOf(b) ?? linkOf(b, setup);
+      const file = fileOf(b) ?? linkOf(b, setup) ?? uploadOf(b, setup);
       if (file === undefined) return leaveOut(whyNoFile(b));
       if (typeof file === "string") return leaveOut(file);
-      content.push({ type: "file", ...file });
+      content.push({ type: "file" as const, ...file });
     });
     if (content.length === 0) return void notApplied.push({ path, reason: WHY.empty });
     native.push({ role: "user", content });
@@ -533,7 +598,8 @@ function planOf(call: Waiting, by: AgSettledBy<VercelToolOutput>, setup: VercelI
     if (status === "cancelled" && reason !== undefined) notApplied.push({ path: [...by.path, "reason"], reason: WHY.cancelled });
     return { yes: false, ...(status === "declined" && reason !== undefined && reason !== "" ? { reason } : {}) };
   }
-  if (call.request === undefined) return void refused.push({ path: [...by.path, "status"], code: "reply-not-applicable" }); // nobody asked for a yes: this call lacks its result
+  if (call.isQuestion) return replyPlan(call, by, notApplied, refused);
+  if (call.request === undefined || (setup.questionTools !== undefined && !call.byProvider && Object.hasOwn(setup.questionTools, call.toolName))) return void refused.push({ path: [...by.path, "status"], code: "reply-not-applicable" }); // nobody asked for a yes: this call lacks its result
   // The SDK would run it, and put its result behind the message that stands there. Then the run can fail, and the tool ran.
   if (call.isOld && !call.byProvider) return void refused.push({ path: by.path, code: "not-offered" });
   if (grantModeId !== undefined && !usesGrantModes(setup)) return void refused.push({ path: [...by.path, "grantModeId"], code: "not-offered" });
@@ -542,12 +608,20 @@ function planOf(call: Waiting, by: AgSettledBy<VercelToolOutput>, setup: VercelI
   let fits = false;
   try {
     // A signed request covers its arguments, and a provider runs its own copy of a call.
-    fits = !call.request.signed && !call.byProvider && setup.checkEdit !== undefined && isSame(notAPromise(setup.checkEdit(call.toolName, copyJson(reply))), reply);
+    fits = !call.request.signed && !call.byProvider && setup.signedApprovals !== true && setup.checkEdit !== undefined && isSame(notAPromise(setup.checkEdit(call.toolName, copyJson(reply))), reply);
   } catch {
     // a check that throws says no
   }
   if (!fits) return void refused.push({ path: [...by.path, "reply"], code: "edit-not-applicable" });
   return { yes: true, edited: { input: copyJson(reply) } };
+}
+
+/** The answer to a question of the app's own tool: a text as it is, anything else as JSON. */
+function replyPlan({ open }: Waiting, { answer: { reply, reason, grantModeId }, path }: Extract<AgSettledBy, { by: "answer" }>, notApplied: AgInputLeftOut[], refused: AgInputRefused[]): Plan | undefined {
+  if (grantModeId !== undefined) return void refused.push({ path: [...path, "grantModeId"], code: "not-offered" });
+  if (reply === undefined || (open.ask.kind === "text" && typeof reply !== "string")) return void refused.push({ path: [...path, "reply"], code: "malformed" });
+  if (reason !== undefined) notApplied.push({ path: [...path, "reason"], reason: WHY.yesReason });
+  return { output: typeof reply === "string" ? { type: "text", value: reply } : { type: "json", value: copyJson(reply) } };
 }
 
 /** By place, as `message.part`: what becomes of a part of the stored messages. */
@@ -580,6 +654,65 @@ function withChanges<Message>(messages: readonly Message[], change: Change): Mes
       return change.get(`${m}.${at}`)?.(part) ?? part;
     });
     return { ...message, content } as Message;
+  });
+}
+
+/**
+ * The yeses for tools that the provider runs, by their ids, whose tool has no result in the messages: also where a part of the
+ * stopped reply was stored behind them. The result of such a tool comes under an id of its own, so it is found by the tool and
+ * the same arguments, and counts for the newest yes before it. In doubt a yes has none: it must not go out again after a stop.
+ * In a recorded run, OpenAI's finished call had the arguments of its request letter for letter. If a provider writes them
+ * differently, a yes whose tool ran becomes a no at `close()`: look here first.
+ */
+function yesesWithoutResult(messages: readonly unknown[]): string[] {
+  type Yes = { approvalId: string; toolName: string; input: string; message: number };
+  const written = (input: unknown): string => {
+    try {
+      return JSON.stringify(input) ?? "";
+    } catch {
+      return "";
+    }
+  };
+  const calls = new Map<string, { toolName: string; input: string }>(); // those of the provider, the newest of each id
+  const asked = new Map<string, Omit<Yes, "message">>();
+  let open: Yes[] = [];
+  const shared = new Map<string, number>();
+  messages.forEach((message, m) => {
+    const parts = partsOf(message);
+    if (roleOf(message) === "assistant") {
+      for (const part of parts) {
+        const id = text(part["toolCallId"]);
+        if (part["type"] === "tool-call" && part["providerExecuted"] === true) calls.set(id, { toolName: text(part["toolName"]), input: written(part["input"]) });
+        const call = calls.get(id);
+        if (part["type"] === "tool-approval-request" && call !== undefined) asked.set(text(part["approvalId"]), { approvalId: text(part["approvalId"]), ...call });
+        if (part["type"] !== "tool-result" || call === undefined) continue;
+        const same = open.filter(({ toolName, input }) => toolName === call.toolName && input === call.input);
+        const newest = same.filter(({ message: at }) => at === same.at(-1)?.message);
+        const key = JSON.stringify(newest.map(({ approvalId }) => approvalId));
+        shared.set(key, (shared.get(key) ?? 0) + 1);
+        if ((shared.get(key) ?? 0) >= newest.length) open = open.filter((one) => !newest.includes(one));
+      }
+    } else if (roleOf(message) === "tool") {
+      for (const part of parts) {
+        const yes = part["type"] === "tool-approval-response" && part["approved"] === true ? asked.get(text(part["approvalId"])) : undefined;
+        if (yes !== undefined) open.push({ ...yes, message: m });
+      }
+    }
+  });
+  return open.map(({ approvalId }) => approvalId);
+}
+
+/** A yes for a tool that the provider runs goes out with every later request. Once the pause is over it has to be a no, or the
+ *  tool can still run. */
+function withoutYes<Message>(messages: readonly Message[], ended: ReadonlyMap<string, string | undefined>): readonly Message[] {
+  if (ended.size === 0) return messages;
+  return messages.map((message) => {
+    if (!isRec(message) || roleOf(message) !== "tool" || !Array.isArray(message["content"])) return message;
+    return { ...message, content: message["content"].map((part: unknown) => {
+      if (!isRec(part) || part["type"] !== "tool-approval-response" || !ended.has(text(part["approvalId"]))) return part;
+      const reason = ended.get(text(part["approvalId"]));
+      return { ...part, approved: false, ...(reason !== undefined ? { reason } : {}) };
+    }) } as Message;
   });
 }
 
@@ -621,7 +754,7 @@ export function createVercelInput<Model = unknown>(setup: VercelInputSetup<Model
     kinds: Object.freeze(["start", "send", ...(steering ? ["interject"] : []), "stop"]),
     members: Object.freeze(["messages", "answers", "results", "run"]),
     settings: Object.freeze([...(setup.model !== undefined ? ["model"] : []), ...Object.entries(maySet).flatMap(([name, isOpen]) => (isOpen ? [name] : [])), ...(setup.reasoning === true ? ["reasoning"] : [])]),
-    editedInput: setup.checkEdit !== undefined,
+    editedInput: setup.checkEdit !== undefined && setup.signedApprovals !== true,
     messageBesideAnswers: steering,
     messageEndsAsk: false,
     takesBackMessage: false,
@@ -688,7 +821,7 @@ export function createVercelInput<Model = unknown>(setup: VercelInputSetup<Model
         const reason = "yes" in plan && !plan.yes ? plan.reason : undefined;
         const isYes = "yes" in plan && plan.yes;
         // The SDK answers a no at the end of the messages, and that is too late for an old call.
-        if (isYes || (!("output" in plan) && call.approvalId !== undefined && (call.byProvider || !call.isOld))) content.push({ type: "tool-approval-response", approvalId: call.ownId ?? call.approvalId ?? "", approved: isYes, ...(reason !== undefined ? { reason } : {}) });
+        if (isYes || (!("output" in plan) && call.approvalId !== undefined && (call.byProvider || !call.isOld))) content.push({ type: "tool-approval-response", approvalId: call.ownId ?? call.approvalId ?? "", approved: isYes, ...(reason !== undefined ? { reason } : {}), ...(call.byProvider ? { providerExecuted: true } : {}) }); // without the mark, the SDK keeps the answer from the provider
         else {
           const result = resultOf(call, pause, "output" in plan ? plan.output : { type: "execution-denied", reason: reason ?? SAY.denied });
           if (call.isOld) old.set(call.at.message, [...(old.get(call.at.message) ?? []), result]);
@@ -714,7 +847,10 @@ export function createVercelInput<Model = unknown>(setup: VercelInputSetup<Model
         const { askId, message } = asks.get(open.key)!;
         return [`${request!.message}.${request!.part}`, (part) => ({ ...part, approvalId: askId, [MESSAGE]: message, ...(request!.signed ? { [OWN_ID]: part["approvalId"] } : {}) })];
       }));
-      return { native: { messages: withResults(withChanges(pause.messages, change), again, new Map()) }, notApplied: [], report: [{ type: ASKS_AGAIN, asks: [...asks].map(([key, ask]) => withNotShown(ask, waiting.find(({ open }) => open.key === key)?.input)) as unknown as JsonValue }] };
+      return { native: { messages: withResults(withChanges(pause.messages, change), again, new Map()) }, notApplied: [], report: [{ type: ASKS_AGAIN, asks: [...asks].map(([key, ask]) => {
+        const call = waiting.find(({ open }) => open.key === key);
+        return withNotShown(ask, call?.input, call?.byProvider === true, call?.open.runBy === "client", call?.isCut === true);
+      }) as unknown as JsonValue }] };
     },
     close(pause, host) {
       const waiting = readWaiting(pause.messages, setup);
@@ -722,18 +858,22 @@ export function createVercelInput<Model = unknown>(setup: VercelInputSetup<Model
       if (refused.length > 0) throw new AgInputRefusedError(refused);
       const report: JsonValue[] = [];
       const old = new Map<number, VercelToolMessage["content"]>();
+      const ended = new Map<string, string | undefined>(yesesWithoutResult(pause.messages).map((approvalId) => [approvalId, SAY.started])); // the provider would get them again
       const content = waiting.flatMap((call) => {
         const by = settled.get(call.open.key);
         const mayHaveRun = by?.by === "started" || (by === undefined && call.open.mayHaveRun === true);
         const output: VercelToolOutput = by?.by === "finished" ? by.outcome : mayHaveRun ? { type: "error-text", value: SAY.started } : { type: "execution-denied" };
         report.push(...reportOf(call, mayHaveRun ? { output, started: true } : { output }));
-        if (call.byProvider) return []; // it would reach the provider without the call
+        if (call.byProvider) {
+          if (by?.by === "finished" && ended.has(call.approvalId ?? "")) ended.set(call.approvalId ?? "", undefined);
+          return []; // a result would reach the provider without the call
+        }
         const result = resultOf(call, pause, output);
         if (!call.isOld) return [result];
         old.set(call.at.message, [...(old.get(call.at.message) ?? []), result]); // a person has written on since
         return [];
       });
-      return { native: { messages: [...withResults(pause.messages, [], old), ...(content.length > 0 ? [{ role: "tool" as const, content }] : [])] }, notApplied: [], report };
+      return { native: { messages: [...withResults(withoutYes(pause.messages, ended), [], old), ...(content.length > 0 ? [{ role: "tool" as const, content }] : [])] }, notApplied: [], report };
     },
     stop: () => ({ native: { abort: "abortSignal" }, notApplied: [], report: [] }),
   };

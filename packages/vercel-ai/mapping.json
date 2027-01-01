@@ -1004,19 +1004,10 @@
         {
           "at": [
             "tool.done",
-            "structuredContent.error"
+            "content[].data.error"
           ],
           "instead": {
             "fixed": "The tool call failed. Details are not shown."
-          }
-        },
-        {
-          "at": [
-            "tool.done",
-            "content[].text"
-          ],
-          "instead": {
-            "says": "the result as text, with the fixed text in it"
           }
         }
       ]
@@ -1821,7 +1812,7 @@
     },
     {
       "item": "§2.1",
-      "what": "A text that a tool returned, a second time as data. It stands once, in `content`. Every other value stands there as JSON and in `structuredContent` as it is. If the app names a view for the tool, the text is in `uiData` as well. An MCP tool's result stays as its server sent it",
+      "what": "What a tool returned, a second time. It stands once, in `content`: a text as a text, every other value as one `data` block. If the app names a view for the tool, the value is in `uiData` as well. An MCP tool's result that has MCP's own form stays as its server sent it",
       "at": [
         [
           "tool.done",
@@ -1890,11 +1881,7 @@
         ],
         [
           "tool.done",
-          "structuredContent.error"
-        ],
-        [
-          "tool.done",
-          "content[].text"
+          "content[].data.error"
         ]
       ],
       "byDefault": "tool",
@@ -1909,11 +1896,7 @@
       "places": [
         [
           "tool.done",
-          "structuredContent.*"
-        ],
-        [
-          "tool.done",
-          "content[].text"
+          "content[].data.*"
         ]
       ],
       "byDefault": "tool",
@@ -1928,11 +1911,7 @@
       "places": [
         [
           "tool.done",
-          "structuredContent.stderr"
-        ],
-        [
-          "tool.done",
-          "content[].text"
+          "content[].data.stderr"
         ]
       ],
       "byDefault": "tool's words",

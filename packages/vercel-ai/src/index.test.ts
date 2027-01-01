@@ -188,16 +188,16 @@ describe("F2 — two-step tool run (captured tool-two-step)", () => {
     expectAllParse(out);
   });
 
-  it("tool-input-end is a no-op; assembled input is the parsed object; tool.done carries structuredContent", () => {
+  it("tool-input-end is a no-op; assembled input is the parsed object; tool.done carries the result as one data block", () => {
     const out = run(parts);
     const assembled = out.find((e) => e.type === "tool.args.assembled") as { input: unknown };
     expect(assembled.input).toEqual({ text: "hi" });
     const done = out.find((e) => e.type === "tool.done") as {
       outcome: string;
-      structuredContent?: unknown;
+      content?: unknown;
     };
     expect(done.outcome).toBe("ok");
-    expect(done.structuredContent).toEqual({ result: "echo: hi" });
+    expect(done.content).toEqual([{ type: "data", name: "echo", data: { result: "echo: hi" } }]);
   });
 
   it("the two messages carry DISTINCT synthetic ids and distinct responseIds in metadata", () => {
@@ -1119,10 +1119,10 @@ describe("toolChoice enforcement shape B, HISTORICAL — {type:'tool'} satisfied
     expect(err.message).toBe(VIOLATION_TOOL_MESSAGE);
     const toolDone = out.find((e) => e.type === "tool.done") as {
       outcome: string;
-      structuredContent?: unknown;
+      content?: unknown;
     };
     expect(toolDone.outcome).toBe("ok");
-    expect(toolDone.structuredContent).toStrictEqual({ result: "echo: hi" });
+    expect(toolDone.content).toStrictEqual([{ type: "data", name: "echo", data: { result: "echo: hi" } }]);
     const meta = out.find((e) => e.type === "message.metadata") as {
       metadata: Record<string, unknown>;
     };
@@ -1671,7 +1671,7 @@ describe("tool-output-denied — PRIOR-CALL id from streamText's initial pass (n
     expect(denied.outcome).toBe("denied");
   });
 
-  describe("a text that a tool returned goes out once, every other value in both members", () => {
+  describe("what a tool returned goes out once", () => {
     const call = { type: "tool-call", toolCallId: "c", toolName: "t", input: {} };
     const result = (output: unknown, more: object = {}) => ({ type: "tool-result", toolCallId: "c", toolName: "t", input: {}, output, ...more });
     const ran = { providerExecuted: true };
@@ -1695,9 +1695,13 @@ describe("tool-output-denied — PRIOR-CALL id from streamText's initial pass (n
         expect(done).not.toHaveProperty("structuredContent");
         expect(done).not.toHaveProperty("uiData");
       }
-      for (const value of [{ a: "x" }, {}, ["x"], [], 2, 0, false, null]) expect(dones(parts(value))[0]).toMatchObject({ structuredContent: value, content: [{ type: "text", text: JSON.stringify(value) }] });
+      for (const value of [{ a: "x" }, {}, ["x"], [], 2, 0, false, null]) {
+        const [done] = dones(parts(value));
+        expect(done!.content).toEqual([{ type: "data", name: "t", data: value }]);
+        expect(done).not.toHaveProperty("structuredContent");
+      }
       // Decided by what goes out: a tool that returned nothing gives null, and a date is a text in JSON.
-      expect(dones(parts(undefined))[0]).toMatchObject({ structuredContent: null });
+      expect(dones(parts(undefined))[0]!.content).toEqual([{ type: "data", name: "t", data: null }]);
       const at = new Date(0);
       expect(dones(parts(at))[0]).toMatchObject({ content: [{ type: "text", text: at.toISOString() }] });
       expect(dones(parts(at))[0]).not.toHaveProperty("structuredContent");
@@ -1707,16 +1711,46 @@ describe("tool-output-denied — PRIOR-CALL id from streamText's initial pass (n
       for (const [, parts] of WHO.slice(0, 2)) {
         expect(dones(parts("It rains."), { toolView })[0]).toMatchObject({ uiData: "It rains.", content: [{ type: "text", text: "It rains." }] });
         expect(dones(parts("It rains."), { toolView })[0]).not.toHaveProperty("structuredContent");
-        expect(dones(parts({ celsius: 21 }), { toolView })[0]).toMatchObject({ uiData: { celsius: 21 }, structuredContent: { celsius: 21 } });
+        expect(dones(parts({ celsius: 21 }), { toolView })[0]).toMatchObject({ uiData: { celsius: 21 }, content: [{ type: "data", name: "t", data: { celsius: 21 } }] });
+        expect(dones(parts({ celsius: 21 }), { toolView })[0]).not.toHaveProperty("structuredContent");
       }
     });
     it("an MCP tool's result stays as its server sent it", () => {
       const sent = { content: [{ type: "text", text: "short" }], structuredContent: "a text as data" };
       expect(dones([call, result(sent, { toolMetadata: { clientName: "m" } })])[0]).toMatchObject(sent);
+      // With an `outputSchema` of the app's, the MCP client gives the plain value alone: that is no MCP result.
+      for (const value of [{ celsius: 21 }, { toolResult: 1 }, [1]]) {
+        const [other] = dones([call, result(value, { toolMetadata: { clientName: "m" } })]);
+        expect(other!.content).toEqual([{ type: "data", name: "t", data: value }]);
+        expect(other).not.toHaveProperty("structuredContent");
+      }
+    });
+    it("a conversation stored with both copies opens as it was, and goes on with the new form", () => {
+      const stored = { type: "tool-result", toolCallId: "old", outcome: "ok", structuredContent: { percent: 50 }, content: [{ type: "text", text: '{"percent":50}' }] } as const;
+      const before = { id: "m", role: "tool", turnId: "turn_old", threadId: "vercel", content: [stored] };
+      const reader = new Reducer();
+      reader.push({ type: "messages.snapshot", seq: 0, messages: [before] } as unknown as AgEvent);
+      for (const e of run([...STEP, call, result({ percent: 100 }), { type: "finish-step", finishReason: "stop", usage: USAGE, response: RESPONSE_S1 }, { type: "finish", finishReason: "stop", totalUsage: USAGE }])) reader.push(e);
+      expect(reader.needsResync).toBe(false);
+      const blocks = reader.result().messages.flatMap((m) => m.content).filter((b) => b.type === "tool-result");
+      expect(blocks[0]).toEqual(stored);
+      expect(blocks[1]).toMatchObject({ content: [{ type: "data", name: "t", data: { percent: 100 } }] });
+      expect(blocks[1]).not.toHaveProperty("structuredContent");
+    });
+    it("a value nested as deep as an event can hold goes out whole, and is stored and read again", () => {
+      const nested = (levels: number) => JSON.parse(`${'{"a":'.repeat(levels)}1${"}".repeat(levels)}`) as object;
+      for (const levels of [900, 990, 1000, 3000]) {
+        const out = run([...STEP, call, result(nested(levels))]);
+        expect(out.filter((e) => e.type === "error")).toEqual([]);
+        const stored = foldBatch(out).result;
+        const again = foldBatch([{ type: "messages.snapshot", seq: 0, messages: stored.messages, turns: stored.turns } as AgEvent]).result;
+        expect(JSON.stringify(again.messages)).toBe(JSON.stringify(stored.messages));
+        expect(stored.messages.flatMap((m) => m.content).filter((b) => b.type === "tool-result")).toHaveLength(1);
+      }
     });
     it("of a tool that yields, each result by its own kind, and a client's reader keeps nothing of the earlier one", () => {
       const parts = [call, result({ percent: 50 }, { preliminary: true }), result("ready")];
-      expect(dones(parts).map((d) => d.structuredContent)).toEqual([{ percent: 50 }, undefined]);
+      expect(dones(parts).map((d) => d.content)).toEqual([[{ type: "data", name: "t", data: { percent: 50 } }], [{ type: "text", text: "ready" }]]);
       const reader = new Reducer();
       for (const e of run([...STEP, ...parts])) reader.push(e);
       expect(reader.needsResync).toBe(false);
@@ -2105,7 +2139,7 @@ describe("abort (captured abort-midstream — text stream left open by the wire)
 });
 
 describe("finish mapping (captured finish-content-filter)", () => {
-  // The only native reason the mapping sends to "safety_blocked" (none goes to "refusal"), fed in the recorded
+  // The only native reason the mapping sends to "safety_blocked" (with Anthropic's own word `refusal` it goes to "refusal"), fed in the recorded
   // fullStream order: the turn closes once, with the mapped finish reason, whatever the outcome.
   it("content-filter closes the turn with exactly one turn.done carrying safety_blocked; every event passes producer-strict AgEvent parse; reduce() needs no resync and the turn record's finishReason is safety_blocked", () => {
     const out = run([
@@ -2345,6 +2379,8 @@ describe("turn.done.finishReasonRaw for an unmapped native finish reason (draft.
       ["length", "max_tokens", "token_limit"],
       ["content-filter", "SAFETY", "safety_blocked"],
       ["tool-calls", "tool_use", "tool_call"],
+      ["content-filter", "refusal", "refusal"],
+      ["stop", "pause_turn", "pause_turn"],
     ] as const) {
       const d = done(run(stream({ finishReason: unified, rawFinishReason: raw })));
       expect(d?.finishReason).toBe(mapped);
@@ -2630,12 +2666,12 @@ describe("preliminary tool-result, then tool-error (draft.4 §5 snapshot fold)",
     { type: "finish", finishReason: "tool-calls", rawFinishReason: "tool-calls", totalUsage: USAGE },
   ];
 
-  it("the facet sends a kept-open ok snapshot with structuredContent, then an error final without it", () => {
+  it("the facet sends a kept-open ok snapshot with the value, then an error final without it", () => {
     const done = run(parts).filter((e) => (e as { type: string }).type === "tool.done") as Record<string, unknown>[];
     expect(done).toHaveLength(2);
-    expect(done[0]).toMatchObject({ more: true, outcome: "ok", structuredContent: { progress: 0.5 } });
+    expect(done[0]).toMatchObject({ more: true, outcome: "ok", content: [{ type: "data", data: { progress: 0.5 } }] });
     expect(done[1]).toMatchObject({ outcome: "error", isError: true, errorText: "boom" });
-    expect("structuredContent" in done[1]!).toBe(false);
+    expect(done[1]!["content"]).toEqual([{ type: "text", text: "boom" }]);
   });
 
   it("the fold holds exactly the error result: no stale structuredContent, no preliminary", () => {
@@ -2675,8 +2711,7 @@ describe("§10 item 42 — kept-open results are snapshots (yield/yield/return, 
     turnId: "turn_vercel_1",
     toolCallId: "call_1",
     outcome: "ok",
-    structuredContent: { v },
-    content: [{ type: "text", text: JSON.stringify({ v }) }],
+    content: [{ type: "data", name: "gen", data: { v } }],
   });
 
   it("yields V1, yields V2, returns V2: two kept-open snapshots and a final snapshot with no more", () => {
@@ -2688,7 +2723,7 @@ describe("§10 item 42 — kept-open results are snapshots (yield/yield/return, 
     ]);
   });
 
-  it("yields V1, then throws E: a final error with E's message and no more, no structuredContent", () => {
+  it("yields V1, then throws E: a final error with E's message and no more, and nothing of V1", () => {
     const parts = [...head, yielded(1), { type: "tool-error", toolCallId: "call_1", toolName: "gen", input: {}, error: new Error("E") }];
     expect(toolDones(parts)).toEqual([
       { ...snapshot(1), more: true, preliminary: true },
@@ -2704,7 +2739,7 @@ describe("§10 item 42 — kept-open results are snapshots (yield/yield/return, 
       return r.result().messages.flatMap((m) => m.content).filter((b) => b.type === "tool-result");
     };
     expect(fold([...head, yielded(1), yielded(2), { type: "tool-result", toolCallId: "call_1", toolName: "gen", input: {}, output: { v: 2 } }])).toEqual([
-      { type: "tool-result", toolCallId: "call_1", outcome: "ok", structuredContent: { v: 2 }, content: [{ type: "text", text: '{"v":2}' }] },
+      { type: "tool-result", toolCallId: "call_1", outcome: "ok", content: [{ type: "data", name: "gen", data: { v: 2 } }] },
     ]);
     expect(fold([...head, yielded(1), { type: "tool-error", toolCallId: "call_1", toolName: "gen", input: {}, error: new Error("E") }])).toEqual([
       { type: "tool-result", toolCallId: "call_1", outcome: "error", isError: true, errorText: "E", content: [{ type: "text", text: "E" }] },
@@ -2827,11 +2862,11 @@ describe("MCP tool results (@ai-sdk/mcp): isError sets the outcome, and each mem
     expect(d["content"]).toEqual([{ type: "text", text: "{}" }]);
   });
 
-  it("without the MCP stamp the same object stays one JSON text, with no _meta", () => {
+  it("without the MCP stamp the same object is one data block, with no _meta", () => {
     const d = done(run(step([{ id: "c1", output: APP }])), "c1");
     expect("_meta" in d).toBe(false);
-    expect(d["structuredContent"]).toEqual(APP);
-    expect(d["content"]).toEqual([{ type: "text", text: JSON.stringify(APP) }]);
+    expect("structuredContent" in d).toBe(false);
+    expect(d["content"]).toEqual([{ type: "data", name: expect.any(String), data: APP }]);
   });
 
   const result = (output: unknown) => {
@@ -3132,13 +3167,13 @@ describe("a native value holding a member named __proto__, written as text or re
   /** The two members this facet builds by serialising a native value: a tool call's argument text and a tool output's text. */
   const texts = (valueJson: string): string[] =>
     run(`[{"type": "start"}, {"type": "tool-call", "toolCallId": "c", "toolName": "t", "input": ${valueJson}}, {"type": "tool-result", "toolCallId": "c", "toolName": "t", "output": ${valueJson}}]`).flatMap((e) =>
-      e.type === "tool.args.delta" && typeof e.delta === "string" ? [e.delta] : e.type === "tool.done" && Array.isArray(e.content) ? e.content.flatMap((c) => (typeof c === "object" && c !== null && "text" in c && typeof c.text === "string" ? [c.text] : [])) : [],
+      e.type === "tool.args.delta" && typeof e.delta === "string" ? [e.delta] : e.type === "tool.done" && Array.isArray(e.content) ? e.content.flatMap((c) => (typeof c === "object" && c !== null && "data" in c ? [JSON.stringify(c.data)] : [])) : [],
     );
 
   it("the message text, parsed and less the member, equals the unplanted error's", () => {
     const planted = texts('{"code": "E", "__proto__": {"x": 1}, "detail": {"__proto__": null, "k": 1}}');
     const control = texts('{"code": "E", "detail": {"k": 1}}');
-    expect(control).toHaveLength(2); // non-vacuity: both members are JSON text
+    expect(control).toHaveLength(2); // non-vacuity: the arguments and the result
     expect(control.map((t) => JSON.parse(t) as unknown)).toEqual([{ code: "E", detail: { k: 1 } }, { code: "E", detail: { k: 1 } }]);
     expect(planted.map(parsedLessMember)).toEqual(control.map(parsedLessMember));
   });
@@ -3558,6 +3593,44 @@ describe("what the AI SDK gives only with the end of a step or a run", () => {
     expect(reason("length", "max_tokens")).toBe("token_limit");
     expect(reason("length")).toBe("token_limit");
     expect(reason("stop", "model_context_window_exceeded")).toBe("stop");
+  });
+
+  describe("Anthropic's refusal and its paused reply", () => {
+    const usage = { inputTokens: 1, outputTokens: 1, totalTokens: 2 };
+    const call = { type: "tool-call", toolCallId: "c", toolName: "pay", input: {} };
+    const parts = (finishReason: string, rawFinishReason: string | undefined, ...held: object[]) =>
+      [{ type: "start" }, { type: "start-step", request: {}, warnings: [] }, ...held, { type: "finish-step", finishReason, rawFinishReason, usage, response: {} }, { type: "finish", finishReason, rawFinishReason, totalUsage: usage }] as never[];
+    const end = (events: AgEvent[]) => events.filter((e) => e.type === "turn.done") as Extract<AgEvent, { type: "turn.done" }>[];
+
+    it("each needs the SDK's own word as well: the same raw word beside another one changes nothing", () => {
+      const reason = (...said: [string, string?]) => end(run(parts(said[0], said[1])))[0]?.finishReason;
+      expect(reason("content-filter", "refusal")).toBe("refusal");
+      expect(reason("content-filter")).toBe("safety_blocked");
+      expect(reason("stop", "refusal")).toBe("stop");
+      expect(reason("stop", "pause_turn")).toBe("pause_turn");
+      expect(reason("content-filter", "pause_turn")).toBe("safety_blocked");
+    });
+
+    it("beside a question the refusal stands, and a paused reply is `paused`: somebody has to answer", () => {
+      const ask = [call, { type: "tool-approval-request", approvalId: "a", toolCall: call }];
+      for (const [finish, raw, expected] of [["content-filter", "refusal", "refusal"], ["stop", "pause_turn", "paused"]] as const) {
+        for (const held of [ask, [call]]) {
+          const done = end(run(parts(finish, raw, ...held)));
+          expect(done).toHaveLength(1);
+          expect(done[0]).toMatchObject({ outcome: { type: "paused" }, finishReason: expected });
+        }
+      }
+    });
+
+    it("so does a question that the app reports after the run's last part", () => {
+      for (const [finish, raw, expected] of [["content-filter", "refusal", "refusal"], ["content-filter", "SAFETY", "safety_blocked"], ["length", "max_tokens", "token_limit"], ["stop", "pause_turn", "paused"], ["stop", "end_turn", "paused"]] as const) {
+        const n = createVercelNormalizer({ hostCompletion: true });
+        const events = [...parts(finish, raw), { type: "__host_ask__", ask: { askId: "q", kind: "text", message: "Which one?" } } as never, { type: "__host_complete__" } as never].flatMap((p) => n.push(p));
+        const done = end([...events, ...n.flush()]);
+        expect(done).toHaveLength(1);
+        expect(done[0]).toMatchObject({ outcome: { type: "paused" }, finishReason: expected });
+      }
+    });
   });
 });
 
@@ -4418,6 +4491,9 @@ describe("what comes after a run's end, and what the app says of a call", () => 
       expect(go([...start, call, result, ...end("stop")]).done[0]).not.toHaveProperty("executedInput");
       expect(go([...start, { ...call, input: { a: 1 } }, { ...result, input: { a: 1 } }, ...end("stop")]).done[0]).not.toHaveProperty("executedInput");
       expect(go([...start, { ...call, input: { a: 1 } }, { ...result, input: { a: 2 } }, ...end("stop")]).done).toMatchObject([{ executedInput: { a: 2 } }]); // where it differs
+      const ran = (input: object, then: object) => go([...start, { ...call, input }, { ...result, input: then }, ...end("stop")]).done[0];
+      expect(ran({ a: 1, b: { c: 2, d: [3] } }, { b: { d: [3], c: 2 }, a: 1 })).not.toHaveProperty("executedInput"); // another order is no change
+      for (const [input, then] of [[{ a: [1, 2] }, { a: [2, 1] }], [{ a: 1 }, { a: 1, b: null }], [{ a: 1, b: null }, { a: 1 }], [{ a: 1 }, { a: "1" }], [{ a: 1, b: 2 }, { b: 1, a: 2 }]] as const) expect(ran(input, then)).toMatchObject({ executedInput: then });
     });
 
     it("a question that is answered during the run says so, in the event and at a paused close", () => {

@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import { createVercelNormalizer, type VercelNormalizerOptions } from "./index.js";
 
 type Entry = { change: string; options: VercelNormalizerOptions; native: object[]; before: object[]; after: object[] };
-const entries = JSON.parse(readFileSync(new URL("../mapping-changes.json", import.meta.url), "utf8")) as Entry[];
+/** An entry for something that is withheld gives no input and no events. */
+const entries = (JSON.parse(readFileSync(new URL("../mapping-changes.json", import.meta.url), "utf8")) as (Entry | { withheld: string })[]).filter((one): one is Entry => !("withheld" in one));
 
 describe("mapping-changes.json", () => {
   it.each(entries.map((one) => [one.change.slice(0, 60), one] as const))("%s", (_, { options, native, before, after }) => {

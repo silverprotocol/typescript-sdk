@@ -107,7 +107,7 @@
  *    on any other.
  *  - The pause is read from the unanswered ask, never from the finish reason (a
  *    tool the PROVIDER runs asks under `stop`) nor from `stoppedBy` (ai>=7.0.181
- *    only). `finishReason` is `"paused"` for `stop` and `tool-calls`; a reply cut
+ *    only). `finishReason` is `"paused"` for `stop` (Anthropic's `pause_turn` too) and `tool-calls`; a reply cut
  *    short (`length`, `content-filter`, `other`) keeps its own reason. The SDK
  *    takes an answer to such a request too.
  *  - A run the SDK reports as errored, interrupted or aborted keeps that close. An
@@ -133,11 +133,12 @@
  */
 
 import type { AgEvent, AgInputToolResult, AgFinishReason, AgOpaque, AgOpaqueKind, AgSourcePayload, JsonValue, KnownMembers, Normalizer, ReadLimit } from "@silverprotocol/core";
-import { AgCitation, AgPausedAsk, AgProviderMeta, AgUsage, HOST_ASK, HOST_ASK_END, HOST_CANCELLED, HOST_COMPLETE, HOST_ERROR, HOST_STARTED, HOST_TOOL_RESULT, RESULT_UNKNOWN, StreamAssembler, TOOL_VIEW_KEY, type ToolViewOptions, withToolViews, type GrantModeOptions, withGrantModes, checkCarryOptions, publicErrorCode, publicErrorText, memberFilter, readHostReport, unreadNotice, toJsonValueSafe, readLimit, AGJSON_VERSION, checkTargetRevision } from "@silverprotocol/core";
+import { AgCitation, AgPausedAsk, AgProviderMeta, AgUsage, HOST_ASK, HOST_ASK_END, HOST_CANCELLED, HOST_COMPLETE, HOST_ERROR, HOST_STARTED, HOST_TOOL_RESULT, RESULT_UNKNOWN, StreamAssembler, TOOL_VIEW_KEY, type ToolViewOptions, withToolViews, type GrantModeOptions, withGrantModes, checkCarryOptions, publicErrorCode, publicAskText, publicErrorText, publicTitle, sameArguments, memberFilter, readHostReport, unreadNotice, toJsonValueSafe, readLimit, AGJSON_VERSION, checkTargetRevision } from "@silverprotocol/core";
 import { writtenRequest } from "./same-request.js";
-import { cleanedRaw, cleanedResult, isLikeCode, replacedTexts, withoutCopies, isFailedServerCall, serverCallFailure, saysError, unreadable, ownError, downloadFailed, failure, withoutCredentials, withoutFailureText, withoutKnownKeys, withoutKnownKeysInFrame, withoutKnownKeysInGrounding, withoutSignedRequests } from "./failure-text.js";
+import { cleanedRaw, cleanedResult, isLikeCode, replacedTexts, withoutCopies, linkOf, publicName, isFailedServerCall, serverCallFailure, saysError, unreadable, ownError, downloadFailed, failure, withoutCredentials, withoutFailureText, withoutKnownKeys, withoutKnownKeysInFrame, withoutKnownKeysInGrounding, withoutProtoKeys, withoutSignedRequests } from "./failure-text.js";
 import { ASKS_AGAIN } from "./input.js";
 import { withNotShown } from "./not-shown.js";
+import { questionOf, type VercelQuestionTools } from "./question.js";
 import { CITATIONS, CUSTOM_KINDS, FRAMES, GOES_BACK, GROUNDING, INPUT_ENCODING, isKnownProvider, KNOWN_PARTS, knownOf, namesACost, PROVIDERS, STOP_DETAILS, STOPPED_BY, WARNINGS, withoutCost } from "./members.js";
 import { isFailedMcpResult, type McpResult, readMcpResult } from "./mcp-result.js";
 
@@ -200,19 +201,6 @@ export interface VercelStreamPart {
  *  An Error in it keeps its name and codes, and its message only with `errorMessages`. */
 function safeJson(v: unknown, errorMessages: boolean): JsonValue {
   return withoutProtoKeys(toJsonValueSafe(v, { errorMessages }));
-}
-
-/** `v` with every member named `__proto__` dropped at any depth, its siblings
- *  kept, as a new value: a JSON object can hold such a member as data, and the
- *  facet emits none, as core's ingest copy keeps none. */
-function withoutProtoKeys(v: JsonValue): JsonValue {
-  if (Array.isArray(v)) return v.map(withoutProtoKeys);
-  if (typeof v === "object" && v !== null) {
-    const out: { [k: string]: JsonValue } = {};
-    for (const [k, x] of Object.entries(v)) if (k !== "__proto__") out[k] = withoutProtoKeys(x);
-    return out;
-  }
-  return v;
 }
 
 /** True for a non-null, non-array object carrying a string `type` (guard idiom
@@ -488,14 +476,14 @@ function withoutToolList(part: VercelStreamPart): VercelStreamPart {
 }
 
 /** A source part's payload, or undefined for one that names neither a link nor a document. */
-function sourceOf(part: { [k: string]: unknown }): AgSourcePayload | undefined {
+function sourceOf(part: { [k: string]: unknown }, limit: ReadLimit): AgSourcePayload | undefined {
   const title = str(part["title"]);
   const url = str(part["url"]);
-  if (part["sourceType"] === "url" && url !== undefined) return { url, ...(title !== undefined ? { title } : {}) };
+  if (part["sourceType"] === "url" && url !== undefined) return { url: linkOf(url, limit), ...(title !== undefined ? { title: publicName(title, url, limit) } : {}) };
   if (part["sourceType"] !== "document") return undefined;
   const mediaType = str(part["mediaType"]);
   const filename = str(part["filename"]);
-  return { type: "document", ...(mediaType !== undefined ? { mediaType } : {}), ...(title !== undefined ? { title } : {}), ...(filename !== undefined ? { filename } : {}) };
+  return { type: "document", ...(mediaType !== undefined ? { mediaType } : {}), ...(title !== undefined ? { title: publicTitle(title) } : {}), ...(filename !== undefined ? { filename: publicTitle(filename) } : {}) };
 }
 
 /** A file the model made, with its bytes. The SDK's own file object holds them twice, once as an array of numbers. */
@@ -710,9 +698,12 @@ function reportedUsage(v: unknown): AgUsage | undefined {
 
 /** fullStream finishReason strings → AgFinishReason. `"error"` never reaches
  *  this map — it routes to `turn.error` in the `finish` arm. The SDK says `length`
- *  for a full context window, too; only Anthropic's own reason tells it apart. */
+ *  for a full context window, `content-filter` for the model's refusal and `stop` for a reply that
+ *  Anthropic paused, too; only Anthropic's own reason tells them apart. */
 function mapFinishReason(v: unknown, raw?: unknown): AgFinishReason {
   if (v === "length" && raw === "model_context_window_exceeded") return "context_window_exceeded";
+  if (v === "content-filter" && raw === "refusal") return "refusal";
+  if (v === "stop" && raw === "pause_turn") return "pause_turn";
   switch (str(v)) {
     case "stop":
       return "stop";
@@ -727,6 +718,11 @@ function mapFinishReason(v: unknown, raw?: unknown): AgFinishReason {
     default:
       return "unknown";
   }
+}
+
+/** Of a turn that waits: `paused`, unless its reply was cut short or blocked. Then that stands. `pause_turn` says that nobody has to answer. */
+function whileWaiting(reason: AgFinishReason): AgFinishReason {
+  return reason === "stop" || reason === "tool_call" || reason === "pause_turn" ? "paused" : reason;
 }
 
 /**
@@ -832,7 +828,7 @@ function documentCitation(source: { [k: string]: unknown } | undefined): AgCitat
   const at = rec(rec(source?.["providerMetadata"])?.["anthropic"]);
   if (source?.["sourceType"] !== "document" || at === undefined) return undefined;
   const title = str(source["title"]);
-  const head = { citedText: at["cited_text"], documentIndex: at["document_index"], ...(title !== undefined ? { title } : {}) };
+  const head = { citedText: at["cited_text"], documentIndex: at["document_index"], ...(title !== undefined ? { title: publicTitle(title) } : {}) };
   const read = AgCitation.safeParse(
     at["type"] === "char_location" ? { kind: "char", ...head, startCharIndex: at["start_char_index"], endCharIndex: at["end_char_index"], indexFrame: "source" }
     : at["type"] === "page_location" ? { kind: "page", ...head, startPage: at["start_page_number"], endPage: at["end_page_number"] }
@@ -854,7 +850,7 @@ function documentCitation(source: { [k: string]: unknown } | undefined): AgCitat
  * returned verbatim in `unmapped`, for the `ext.vercel.citations` carry (never
  * dropped silently).
  */
-function splitCitations(raw: readonly unknown[], blockText: string): { citations: AgCitation[]; unmapped: unknown[] } {
+function splitCitations(raw: readonly unknown[], blockText: string, limit: ReadLimit): { citations: AgCitation[]; unmapped: unknown[] } {
   const citations: AgCitation[] = [];
   const unmapped: unknown[] = [];
   const offset = (v: unknown): number | null | undefined =>
@@ -883,10 +879,10 @@ function splitCitations(raw: readonly unknown[], blockText: string): { citations
     const title = str(source["title"]);
     citations.push({
       kind: "url",
-      url,
+      url: linkOf(url, limit),
       citedText,
       indexFrame: "response",
-      ...(title !== undefined ? { title } : {}),
+      ...(title !== undefined ? { title: publicName(title, url, limit) } : {}),
       ...(start !== undefined ? { startIndex: start } : {}),
       ...(end !== undefined ? { endIndex: end } : {}),
     });
@@ -1016,6 +1012,13 @@ export interface VercelNormalizerOptions extends ToolViewOptions, GrantModeOptio
   modelId?: string;
   /** Your limit on the steps, from {@link stepLimit}. @beta */
   stepLimit?: VercelStepLimit;
+  /**
+   * Your tools without `execute` that ask the person something, each with a function that makes the question from the call's
+   * arguments. When the run stops for such a call, the question goes out as one `hitl.ask`, and the turn waits for it. Give {@link createVercelInput} the same tools: its `answers()` takes the answer.
+   *
+   * @beta
+   */
+  questionTools?: VercelQuestionTools;
 }
 
 /** 64 random bits as 16 hex chars: the default per-invoke id stem. */
@@ -1036,29 +1039,23 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
   // until the run ends, as the ids of calls are.
   const earlier = new Map<string, { name: string; serverName?: string }>();
   const toolOf = (toolCallId: string) => earlier.get(toolCallId);
-  return withGrantModes(withTextsOnce(withToolViews(normalizerOf(options, earlier), options, toolOf)), options, toolOf);
+  const made = { ownValue: false };
+  return withGrantModes(withValuesOnce(withToolViews(normalizerOf(options, earlier, made), options, toolOf), made), options, toolOf);
 }
 
 /**
- * A text that a tool returned goes out once, in `content`. Every other value stands there as JSON and in `structuredContent` as
- * it is, whoever runs the tool. A view that is named for the tool has its data in `uiData` by now, a text too. An MCP tool's
- * result stays as its server sent it.
+ * What a tool returned goes out once, in `content`: a text as a text, every other value as one `data` block, whoever runs the
+ * tool. A view that is named for the tool has its data in `uiData` by now, a text too. An MCP tool's result stays as its server
+ * sent it, where the SDK hands it on in MCP's form. `ownValue` is set while the part is read: the event then has the value in `structuredContent` too, for the view.
  */
-function withTextsOnce(normalizer: Normalizer): Normalizer {
-  const isOther = (native: unknown): boolean => {
-    try {
-      const part = rec(native);
-      return part?.["type"] !== "tool-result" || isFromMcp(part);
-    } catch {
-      return true; // a member that throws when it is read: the normalizer has said so
-    }
-  };
+function withValuesOnce(normalizer: Normalizer, made: { ownValue: boolean }): Normalizer {
   return {
     push(native) {
+      made.ownValue = false;
       const events = normalizer.push(native);
-      if (isOther(native)) return events;
+      if (!made.ownValue) return events;
       return events.map((ev) => {
-        if (ev.type !== "tool.done" || typeof ev.structuredContent !== "string") return ev;
+        if (ev.type !== "tool.done") return ev;
         const { structuredContent: _, ...once } = ev;
         return once;
       });
@@ -1067,7 +1064,7 @@ function withTextsOnce(normalizer: Normalizer): Normalizer {
   };
 }
 
-function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { name: string; serverName?: string }>): Normalizer {
+function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { name: string; serverName?: string }>, made: { ownValue: boolean }): Normalizer {
   checkTargetRevision(options.target, ACCEPTED_REVISIONS);
   const { carryErrorText: carryReason, carrySummary, carryToolList, carryCost, carryOriginal } = checkCarryOptions(options); // the others of the family have nothing to carry here
   const hostCompletion = options.hostCompletion === true;
@@ -1140,7 +1137,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
   const doneCalls = new Set<string>(); // the calls that have their last result
   // The calls of this run that have no result yet, in the order in which they began. `isLeft`: whole, and not one that the
   // provider or the SDK runs. `input`: as it went out. Each goes with its result, so the copy that every part makes stays small.
-  const calls = new Map<string, { isLeft: boolean; step: number; input?: string; given?: unknown }>();
+  const calls = new Map<string, { isLeft: boolean; step: number; name?: string; input?: string; given?: unknown; byProvider?: boolean }>();
   // The calls whose result, or that they may have run, the app has reported.
   const toldOf = new Set<string>();
   // With `hostCompletion`: how the turn closes once the app has said that the run is done.
@@ -1183,6 +1180,11 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
     const short = publicErrorCode(id);
     a.emit({ type: "error", message: `The call ${short === undefined ? "" : `${short} `}has a result already. The one that came now is left out.`, code: "too_late" });
   }
+  /** Whether the card has these arguments of a call. `undefined`: this run has no card of it. */
+  function isOnCard(toolCallId: string | undefined, input: unknown): boolean | undefined {
+    const shown = calls.get(toolCallId ?? "")?.input;
+    return shown === undefined ? undefined : sameArguments(withoutSignedRequests(safeJson(input ?? {}, carryReason)), JSON.parse(shown));
+  }
   /** The arguments that a call ran with, where the card has others: a person can have changed them. Of a call of an earlier
    *  run always, since this run doesn't know what the card has. */
   function ranWith(part: VercelStreamPart): { executedInput?: JsonValue } {
@@ -1191,7 +1193,8 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
     const isOfThisRun = !turnClosed && turnId !== undefined && turnOf.get(id) === turnId;
     const emitted = calls.get(id)?.input;
     const executedInput = withoutSignedRequests(safeJson(part["input"], carryReason));
-    return isOfThisRun && (emitted === undefined || emitted === JSON.stringify(executedInput)) ? {} : { executedInput };
+    const ran = JSON.stringify(executedInput);
+    return isOfThisRun && (emitted === undefined || emitted === ran || sameArguments(executedInput, JSON.parse(emitted))) ? {} : { executedInput };
   }
   /** The calls of this run that the SDK leaves to the app: whole, not the provider's, and with no result. In the order in
    *  which they began. A call that an open question names stands there. */
@@ -1563,7 +1566,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
         const meta = metaOf(part, limit); // see text-start
         // ai>=7.0.138: `citations` on text-end. URL citations ride the
         // STREAMED-text citations carrier; the rest ride ext.vercel.citations.
-        const split = Array.isArray(part["citations"]) ? splitCitations(part["citations"], blockText) : undefined;
+        const split = Array.isArray(part["citations"]) ? splitCitations(part["citations"], blockText, limit) : undefined;
         const fields = {
           ...(meta !== undefined ? { providerMetadata: meta } : {}),
           ...(split !== undefined && split.citations.length > 0 ? { citations: split.citations } : {}),
@@ -1690,7 +1693,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
         }
         pendingToolIds.delete(toolCallId);
         began(toolCallId);
-        calls.set(toolCallId, { isLeft: part["providerExecuted"] !== true, step: stepIndex, input: written, given: part["input"] });
+        calls.set(toolCallId, { isLeft: part["providerExecuted"] !== true, step: stepIndex, name, input: written, given: part["input"], byProvider: part["providerExecuted"] === true });
         const signature = thoughtSignature(part);
         const cleaned = partProviderMeta(part, carryReason, readLimit()); // once for both: a long one takes its time
         a.toolArgsAssembled(toolCallId, input, { ...(signature !== undefined ? { signature } : {}), ...placed(part, originOf(part, cleaned), cleaned) });
@@ -1717,6 +1720,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
         noteTool(toolCallId, part);
         // An MCP result's isError sets the outcome (§2.2): @ai-sdk/mcp returns such a result, it does not throw.
         const mcp = mcpToolResult(part, output, carryReason);
+        made.ownValue = mcp === undefined;
         const failed = isFailedServerCall(part, given) ? serverCallFailure(output as { [k: string]: JsonValue }) : undefined; // the SDK doesn't say so
         a.toolDone({
           toolCallId,
@@ -1733,8 +1737,8 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
                 ...(mcp._meta !== undefined ? { _meta: mcp._meta } : {}),
               }
             : {
-                structuredContent: output, // a text only until its view has it: see withTextsOnce
-                content: [{ type: "text", text: typeof output === "string" ? output : JSON.stringify(output) }],
+                structuredContent: output, // only until its view has it: see withValuesOnce
+                content: [typeof output === "string" ? { type: "text", text: output } : { type: "data", name: str(part["toolName"]) ?? "", data: output }],
               }),
           ...(preliminary ? { more: true, preliminary: true } : {}),
           ...(typeof part["dynamic"] === "boolean" ? { dynamic: part["dynamic"] } : {}),
@@ -1783,7 +1787,8 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
         if (part["isAutomatic"] === true || askId === undefined || askId === "" || askedIds.has(askId) || isOther) {
           // No ask: the frame carries it, without the signature (header).
           const { signature: _signature, ...rest } = part;
-          a.emitExt(EXT_VENDOR, "frame", { kind: part.type, frame: frameOf(rest as VercelStreamPart) });
+          const why = rest["reason"];
+          a.emitExt(EXT_VENDOR, "frame", { kind: part.type, frame: frameOf({ ...rest, ...(typeof why === "string" ? { reason: publicAskText(why) } : {}) } as VercelStreamPart) });
           return;
         }
         const call = rec(part["toolCall"]);
@@ -1793,9 +1798,9 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
           askId,
           kind: "approval",
           ...(toolCallId !== undefined ? { toolCallId } : {}),
-          ...(reason !== undefined ? { reason } : {}),
+          ...(reason !== undefined ? { reason: publicAskText(reason) } : {}),
           ...(call?.["providerExecuted"] === true ? { metadata: { [PROVIDER_RUN_META]: true } } : {}),
-        }, call?.["input"]);
+        }, call?.["input"], call?.["providerExecuted"] === true, false, isOnCard(toolCallId, call?.["input"]) !== true);
         const turn = ensureTurn();
         const isAgain = usedAskIds.has(askId);
         askedIds.add(askId);
@@ -1941,9 +1946,10 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
           });
         } else {
           const mapped = mapFinishReason(part["finishReason"], part["rawFinishReason"]);
+          askOfTools();
           const open = openCalls();
           const waiting = pendingAsks.size > 0 || open.length > 0;
-          const finishReason = waiting && (mapped === "stop" || mapped === "tool_call") ? "paused" : mapped;
+          const finishReason = waiting ? whileWaiting(mapped) : mapped;
           const finishReasonRaw = fallbackFinishReasonRaw(finishReason, part);
           lastEnd = waiting ? "paused" : "success";
           const close = { finishReason, ...(finishReasonRaw !== undefined ? { finishReasonRaw } : {}), ...(usage !== undefined ? { usage } : {}) };
@@ -2022,12 +2028,14 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
 
       case "source": {
         // Every page or document that a search found or the answer rests on; the citations on a text say which it uses.
-        const sourceId = str(part["id"]);
-        const source = sourceOf(part);
+        const limit = readLimit();
+        const id = str(part["id"]);
+        const sourceId = id === undefined ? undefined : publicName(id, part["url"], limit);
+        const source = sourceOf(part, limit);
         if (sourceId === undefined || source === undefined) break;
         const key = sourceKey(part);
         stepSources.set(key, stepSources.has(key) ? null : sourceId);
-        const meta = metaOf(part);
+        const meta = metaOf(part, limit);
         a.emit({ type: "source", turnId: ensureTurn(), sourceId, source, ...(meta !== undefined ? { providerMetadata: meta } : {}) });
         return;
       }
@@ -2094,7 +2102,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
     if (held === undefined || turnId === undefined) return;
     // The app can report a question after the SDK's last part.
     lastEnd = pendingAsks.size > 0 ? "paused" : "success";
-    if (pendingAsks.size > 0) a.closeTurnDone(turnId, { ...held, outcome: paused(), finishReason: "paused" });
+    if (pendingAsks.size > 0) a.closeTurnDone(turnId, { ...held, outcome: paused(), finishReason: whileWaiting(held.finishReason) });
     else closeWell(turnId, held, result);
     endTurn();
   }
@@ -2178,6 +2186,15 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
     if (hasFailed || hasResult || usedAskIds.has(ask.askId)) return leftOut("unplaced");
     askFor([ask]);
   }
+  /** The questions of the app's own tools, once the run has stopped for them. A call that has a question already gets no second. */
+  function askOfTools(): void {
+    const asks = openCalls().flatMap(({ toolCallId }) => {
+      const call = calls.get(toolCallId);
+      const ask = questionOf(options.questionTools, call?.name ?? "", toolCallId, call?.given);
+      return ask === undefined || usedAskIds.has(ask.askId) ? [] : [ask];
+    });
+    if (asks.length > 0) askFor(asks);
+  }
   function askFor(asks: unknown): void {
     // A run that waits in a question of the app goes on in its turn, also where the question comes before the run's first part.
     // Once a run has ended, nobody can tell a late question of it from an early one of the next.
@@ -2188,7 +2205,8 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
     for (const one of Array.isArray(asks) ? asks : []) {
       const read = AgPausedAsk.safeParse(one);
       if (!read.success || askedIds.has(read.data.askId)) continue;
-      const ask = withNotShown(read.data, calls.get(read.data.toolCallId ?? "")?.given); // the app asks before the SDK does
+      const call = calls.get(read.data.toolCallId ?? "");
+      const ask = withNotShown(read.data, call?.given, call?.byProvider === true, false, isOnCard(read.data.toolCallId, call?.given) === false); // the app asks before the SDK does, also about a call of an earlier run
       const isAgain = usedAskIds.has(ask.askId);
       askedIds.add(ask.askId);
       if (!isAgain) usedAskIds.set(ask.askId, "");
@@ -2423,6 +2441,8 @@ export {
   type VercelToolMessage,
   type VercelToolFile,
   type VercelToolOutput,
+  type VercelUploadedFile,
   type VercelUserMessage,
 } from "./input.js";
+export type { VercelQuestion, VercelQuestionTools } from "./question.js";
 export { PACKAGE } from "./version.js";

@@ -25,6 +25,15 @@ const failure = (more: object = {}) => Object.assign(new Error(REASON), more);
 const call = (more: object = {}) => ({ type: "tool-call", toolCallId: "c", toolName: "t", input: {}, ...more });
 const thrown = (error: unknown) => [call(), { type: "tool-error", toolCallId: "c", toolName: "t", error }];
 
+/** What a tool gave, where it is no text: the one `data` block of its result, which has no second copy of it. */
+const valueOf = (done: object): unknown => {
+  expect(done).toMatchObject({ content: [{ type: "data" }] });
+  expect(done).not.toHaveProperty("structuredContent");
+  const { content } = done as { content: { data?: unknown }[] };
+  expect(content).toHaveLength(1);
+  return content[0]!.data;
+};
+
 describe("a failure the framework words", () => {
   it.each<[string, object[]]>([
     ["with a finish", [{ type: "error", error: failure() }, { type: "finish", finishReason: "error" }]],
@@ -78,8 +87,8 @@ describe("a failure the framework words", () => {
 
   it("an error object at any other place, such as one a tool returns: its code, and its words only with the option", () => {
     const parts = [call(), { type: "tool-result", toolCallId: "c", toolName: "t", output: { ok: false, error: failure({ code: "E_CODE", request: { authorization: KEY } }) } }];
-    expect(run(parts).of("tool.done")!["structuredContent"]).toEqual({ ok: false, error: { name: "Error", code: "E_CODE" } });
-    expect(run(parts, WITH_REASONS).of("tool.done")!["structuredContent"]).toEqual({ ok: false, error: { name: "Error", message: CLEANED, code: "E_CODE" } });
+    expect(valueOf(run(parts).of("tool.done")!)).toEqual({ ok: false, error: { name: "Error", code: "E_CODE" } });
+    expect(valueOf(run(parts, WITH_REASONS).of("tool.done")!)).toEqual({ ok: false, error: { name: "Error", message: CLEANED, code: "E_CODE" } });
   });
 
   it("a text that is the code itself stays", () => {
@@ -189,8 +198,7 @@ describe("a failure inside a result that counts as successful", () => {
     const done = run(parts, options).of("tool.done")!;
     expect(done["outcome"]).toBe(outcome);
     expect(done["isError"]).toBe(outcome === "ok" ? undefined : true);
-    expect((done["content"] as { text: string }[])[0]!.text).toBe(JSON.stringify(done["structuredContent"]));
-    return done["structuredContent"] as { output: string; error: unknown };
+    return valueOf(done) as { output: string; error: unknown };
   };
 
   it("a call on a provider's tool server: the words of the failure are replaced, and what the server said beside them, and the call counts as failed", () => {
@@ -207,7 +215,7 @@ describe("a failure inside a result that counts as successful", () => {
     expect(end({ type: "http_error", code: 401, message: REASON })).toMatchObject({ errorText: TOOL, errorCode: "401" });
     expect(end(REASON, WITH_REASONS)).toMatchObject({ errorText: CLEANED });
     for (const none of ["", {}, 7, true, false, [REASON]]) for (const options of [{}, WITH_REASONS]) expect(end(none, options)).toMatchObject({ outcome: "error", errorText: TOOL });
-    expect(end("")["structuredContent"]).toMatchObject({ output: TOOL });
+    expect(valueOf(end(""))).toMatchObject({ output: TOOL });
     for (const none of [null, undefined]) expect(end(none)).not.toHaveProperty("errorText");
   });
 
@@ -343,14 +351,14 @@ describe("a credential in a known place goes from everything that is sent whole"
     for (const { all } of [own, server]) expect(all).not.toContain(SIGNED);
     expect(JSON.stringify(own.of("tool.args.assembled")!["input"])).toBe(JSON.stringify({ history: bare }));
     expect(own.of("tool.args.delta")!["delta"]).toBe(JSON.stringify({ history: bare }));
-    expect(JSON.stringify(own.of("tool.done")!["structuredContent"])).toBe(JSON.stringify({ history: bare }));
+    expect(JSON.stringify(valueOf(own.of("tool.done")!))).toBe(JSON.stringify({ history: bare }));
   });
 
   it("near misses in a tool's data stay: a signature of anything else, an approval of the app's own, a credit token", () => {
     const data = { signature: SIGNED, contract: { type: "contract", signature: SIGNED, approval: { id: "7", signature: SIGNED } }, order: { approval: { id: "8", signature: SIGNED } }, step: { type: "tool-kit", approval: { signature: SIGNED } }, thought: { type: "reasoning", signature: SIGNED }, fallbackCreditToken: TOKEN, 2: "b", 1: "a" };
     const out = run([call({ input: data }), { type: "tool-result", toolCallId: "c", toolName: "t", output: data }]);
     expect(JSON.stringify(out.of("tool.args.assembled")!["input"])).toBe(JSON.stringify(data));
-    expect(JSON.stringify(out.of("tool.done")!["structuredContent"])).toBe(JSON.stringify(data));
+    expect(JSON.stringify(valueOf(out.of("tool.done")!))).toBe(JSON.stringify(data));
   });
 
   it("another signature with the same name stays", () => {
@@ -608,7 +616,7 @@ describe("known forms of keys in what a provider writes beside the answer", () =
       expect(plain.all).toContain(FIXED);
       expect(full.all).toContain("no access with [removed]");
       expect([plain.done["outcome"], full.done["outcome"]]).toEqual(["ok", "ok"]);
-      expect(Object.keys(plain.done["structuredContent"] as object)).toEqual(Object.keys(full.done["structuredContent"] as object));
+      expect(Object.keys(valueOf(plain.done) as object)).toEqual(Object.keys(valueOf(full.done) as object));
     });
 
     it.each(FAILURES)("%s: what the provider signed or sealed in it stays byte for byte", (_, output) => {
@@ -617,7 +625,7 @@ describe("known forms of keys in what a provider writes beside the answer", () =
         const with_ = Array.isArray(output) ? output.map((one: { error?: object }) => (one.error === undefined ? one : { ...one, error: { ...one.error, ...sealed } })) : "error" in output && typeof (output as { error: unknown }).error === "object" ? { ...output, error: { ...(output as { error: object }).error, ...sealed } } : "error" in output ? { ...output, error: { ...sealed, message: words.message } } : { ...output, ...sealed };
         for (const options of [{}, { carryErrorText: true }]) {
           const { done, all } = result(with_, undefined, options);
-          const at = done["structuredContent"] as { [k: string]: unknown } & { error?: object }[];
+          const at = valueOf(done) as { [k: string]: unknown } & { error?: object }[];
           const got = (Array.isArray(at) ? at[1]!.error : ("error" in at ? at["error"] : at)) as { [k: string]: unknown };
           expect(got).toMatchObject({ signature: seal, thoughtSignature: seal, encrypted_content: seal, thought_signature: seal, encrypted_index: seal, encryptedStdout: seal, nested: [{ encryptedContent: seal }] });
           expect(all).not.toContain("hunter2");
@@ -627,13 +635,13 @@ describe("known forms of keys in what a provider writes beside the answer", () =
     });
 
     it("a hosted server's failure keeps its sealed values, too", () => {
-      for (const seal of SEALS) expect(result({ type: "call", serverLabel: "s", name: "look", arguments: "{}", output: { signature: seal, text: KEY }, error: { message: words.message, signature: seal } }).done["structuredContent"]).toMatchObject({ output: { signature: seal, text: FIXED }, error: { signature: seal } });
+      for (const seal of SEALS) expect(valueOf(result({ type: "call", serverLabel: "s", name: "look", arguments: "{}", output: { signature: seal, text: KEY }, error: { message: words.message, signature: seal } }).done)).toMatchObject({ output: { signature: seal, text: FIXED }, error: { signature: seal } });
     });
 
     it("keeps its kind and its code, and a failure that has no words stays as it is", () => {
-      expect(result(FAILURES[2]![1]).done["structuredContent"]).toMatchObject({ type: "web_search_tool_result_error", errorCode: "unavailable", message: FIXED });
+      expect(valueOf(result(FAILURES[2]![1]).done)).toMatchObject({ type: "web_search_tool_result_error", errorCode: "unavailable", message: FIXED });
       const bash = { type: "bash_code_execution_tool_result_error", error_code: "unavailable" };
-      expect(result(bash).done["structuredContent"]).toEqual(bash);
+      expect(valueOf(result(bash).done)).toEqual(bash);
     });
 
     it.each([
@@ -644,8 +652,8 @@ describe("known forms of keys in what a provider writes beside the answer", () =
       ["Google, out of time", { outcome: "OUTCOME_DEADLINE_EXCEEDED", output: "err KEY" }, { outcome: "OUTCOME_OK" }],
     ] as [string, object, object][])("a program that failed (%s): what it printed stays, less keys; one that ran well is not touched", (_, failed, well) => {
       const [bad, good] = [failed, { ...failed, ...well }].map((o) => JSON.parse(JSON.stringify(o).replaceAll("KEY", KEY)) as object) as [object, object];
-      expect(JSON.stringify(result(bad).done["structuredContent"])).toBe(JSON.stringify(failed).replaceAll("KEY", "[removed]"));
-      expect(result(good).done["structuredContent"]).toEqual(good);
+      expect(JSON.stringify(valueOf(result(bad).done))).toBe(JSON.stringify(failed).replaceAll("KEY", "[removed]"));
+      expect(valueOf(result(good).done)).toEqual(good);
     });
 
     /** A key alone, one filled up like base64, and words: under the name of a sealed value they are none. */
@@ -667,8 +675,8 @@ describe("known forms of keys in what a provider writes beside the answer", () =
     it("sealed output of a failed program goes back unchanged, and so does what is sealed in its error", () => {
       const sealed = { signature: SEALS[0], encrypted_stdout: SEALS[0], encryptedIndex: SEALS[1] };
       const output = { type: "encrypted_code_execution_result", ...sealed, stderr: "", return_code: 1, content: [sealed] };
-      expect(result(output).done["structuredContent"]).toEqual(output);
-      expect(result({ ...output, error: { message: KEY, ...sealed } }).done["structuredContent"]).toMatchObject({ ...sealed, content: [sealed], error: sealed });
+      expect(valueOf(result(output).done)).toEqual(output);
+      expect(valueOf(result({ ...output, error: { message: KEY, ...sealed } }).done)).toMatchObject({ ...sealed, content: [sealed], error: sealed });
     });
 
     it("the arguments that a failed call ran with stay as they were, and only they", () => {
@@ -681,11 +689,11 @@ describe("known forms of keys in what a provider writes beside the answer", () =
     it("a result without such a mark stays byte for byte, a failure that nothing marks among them", () => {
       for (const output of [{ action: { type: "search", query: KEY }, sources: [{ type: "url", url: `https://a.example/${KEY}` }] }, { error: null, a: KEY }, { error: "", isError: false }, { type: "code_execution_result", stdout: KEY, stderr: "", return_code: 0 }, [{ url: "https://a.example", status: "error" }], `failed: ${KEY}`, null, 7])
         if (typeof output === "string") expect(result(output).done).toMatchObject({ content: [{ type: "text", text: output }] }); // a text stands only there
-        else expect(JSON.stringify(result(output).done["structuredContent"])).toBe(JSON.stringify(output));
+        else expect(JSON.stringify(valueOf(result(output).done))).toBe(JSON.stringify(output));
     });
 
     it("the app's own tool is not touched", () => {
-      for (const [, output] of FAILURES) expect(result(output, {}).done["structuredContent"]).toEqual(output);
+      for (const [, output] of FAILURES) expect(valueOf(result(output, {}).done)).toEqual(output);
     });
 
     it("the same failure that the SDK knows for one closes as an error", () => {
@@ -698,7 +706,7 @@ describe("known forms of keys in what a provider writes beside the answer", () =
   it("what the app, the model and a page wrote stays in such a frame", () => {
     const [key] = FORMS as [string];
     const parts = [{ type: "steering-message", id: "m", message: { role: "user", content: key } }, { type: "tool-approval-response", approvalId: "a", approved: false, reason: `because ${key}`, toolCall: call({ input: { a: key }, title: key }) }];
-    expect(run([{ type: "source", sourceType: "url", id: "s", url: `https://a.example/${key}`, title: key }]).of("source")!["source"]).toMatchObject({ url: `https://a.example/${key}`, title: key });
+    expect(run([{ type: "source", sourceType: "url", id: "s", url: `https://a.example/${key}`, title: key }]).of("source")!["source"]).toMatchObject({ url: "https://a.example/[removed]", title: key }); // an address is no content
     for (const part of parts) expect(JSON.stringify(run([part]).of("ext.vercel.frame")!["frame"]), part.type).toBe(JSON.stringify("reason" in part ? { ...part, reason: "because [removed]" } : part)); // the reason of a no reads as an error text does
   });
 

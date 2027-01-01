@@ -129,6 +129,26 @@ describe("answers to a pause", () => {
     expect(createVercelInput().check({ messages: [{ role: "user", content: "x" }, { role: "assistant", content: [{ type: "tool-call", toolCallId: "p", toolName: "pay", input: {} }] }] }, [yes(left!.ask.askId)], NOTHING).refused).toEqual([{ path: [0, "answers", 0, "status"], code: "reply-not-applicable" }]);
   });
 
+  it("an app that signs its approvals says so: no changed arguments, also for a request from before, and nobody asks the app", () => {
+    const messages = [{ role: "user", content: "x" }, { role: "assistant", content: [{ type: "tool-call", toolCallId: "c", toolName: "pay", input: { n: 1 } }, { type: "tool-approval-request", approvalId: "a", toolCallId: "c" }] }];
+    const given = (reply?: object) => [{ answers: [{ askId: "a", status: "resolved" as const, ...(reply !== undefined ? { reply: reply as never } : {}) }] }];
+    let asked = 0;
+    const checkEdit = (_name: string, v: unknown) => (asked++, v);
+    const signed = createVercelInput({ checkEdit, signedApprovals: true });
+    expect(signed.support.editedInput).toBe(false);
+    expect(signed.check({ messages }, given({ n: 2 }), { started: [] }).refused).toEqual([{ path: [0, "answers", 0, "reply"], code: "edit-not-applicable" }]);
+    expect(asked).toBe(0);
+    expect(signed.check({ messages }, given(), { started: [] })).toMatchObject({ refused: [], missing: [] });
+    for (const signedApprovals of [undefined, false, "yes" as never]) {
+      const other = createVercelInput({ checkEdit, ...(signedApprovals !== undefined ? { signedApprovals } : {}) });
+      expect(other.support.editedInput).toBe(true);
+      expect(other.check({ messages }, given({ n: 2 }), { started: [] }).refused).toEqual([]);
+      const withSignature = messages.map((m) => (typeof m.content === "string" ? m : { ...m, content: m.content.map((p) => (p.type === "tool-approval-request" ? { ...p, signature: "s" } : p)) }));
+      expect(other.check({ messages: withSignature }, given({ n: 2 }), { started: [] }).refused).toEqual([{ path: [0, "answers", 0, "reply"], code: "edit-not-applicable" }]);
+    }
+    expect(createVercelInput({ signedApprovals: true }).support.editedInput).toBe(false);
+  });
+
   it("close() works also when the person has written on: a result stands right behind the reply that made the call", async () => {
     const { stored, asks } = await paused([call("c", "pay"), call("d", "pick")]);
     const on = { role: "user" as const, content: "and now?" };
@@ -365,7 +385,7 @@ describe("answers to a pause", () => {
     const [one, ...others] = input.openAsks({ messages });
     expect(others).toEqual([]);
     expect(one!.ask).toMatchObject({ askId: "r", metadata: { "vercel/providerExecuted": true } });
-    expect(input.answers({ messages }, [yes("r")], NOTHING).native.messages.at(-1)).toEqual({ role: "tool", content: [{ type: "tool-approval-response", approvalId: "r", approved: true }] });
+    expect(input.answers({ messages }, [yes("r")], NOTHING).native.messages.at(-1)).toEqual({ role: "tool", content: [{ type: "tool-approval-response", approvalId: "r", approved: true, providerExecuted: true }] });
     expect(input.answers({ messages }, [], { started: [one!.key] }).native.messages.at(-1)).toMatchObject({ content: [{ type: "tool-approval-response", approved: false }] });
     expect(input.close({ messages }, NOTHING).native.messages).toEqual(messages);
   });
@@ -435,10 +455,53 @@ describe("an app stored the messages with the answers, and its server stopped du
     expect(outputs(next.prompts[0]!).sort()).toEqual([["a", "error-text"], ["b", "text"], ["c", "execution-denied"]]);
   });
 
+  const ofTheProvider = (more: object = { providerExecuted: true }) => [{ role: "user", content: "x" }, { role: "assistant", content: [{ type: "tool-call", toolCallId: "m", toolName: "pay", input: { n: 1 }, ...more }, { type: "tool-approval-request", approvalId: "r", toolCallId: "m" }] }] as ModelMessage[];
+  /** The answers that the SDK sends on. */
+  const sentOn = async (messages: readonly ModelMessage[]) => {
+    const { prompts, ran } = await run([...messages], []);
+    return { ran, answers: prompts[0]!.flatMap((m) => (Array.isArray(m["content"]) ? (m["content"] as Part[]) : [])).filter((part) => part.type === "tool-approval-response") };
+  };
+  it.each([["resolved", true], ["declined", false]] as const)("an answer reaches the provider for a tool that it runs, and not for the app's own: %s", async (status, approved) => {
+    const answered = (messages: ModelMessage[]) => input.answers({ messages }, [{ answers: [{ askId: "r", status }] }], { started: [] }).native.messages;
+    expect(await sentOn(answered(ofTheProvider()))).toMatchObject({ ran: [], answers: [{ approvalId: "r", approved }] });
+    const own = answered(ofTheProvider({}));
+    expect(JSON.stringify(own)).not.toContain("providerExecuted");
+    expect((await sentOn(own)).answers).toEqual([]);
+  });
+
+  const itsCall = (toolCallId: string, n = 1, result = true) => ({ role: "assistant", content: [{ type: "tool-call", toolCallId, toolName: "pay", input: { n }, providerExecuted: true }, ...(result ? [{ type: "tool-result", toolCallId, toolName: "pay", output: { type: "json", value: "paid" } }] : [])] }) as ModelMessage;
+  const PART: ModelMessage = { role: "assistant", content: [{ type: "text", text: "Let me" }] };
+  const WORD: ModelMessage = { role: "user", content: "stop" };
+  it.each([["at once", []], ["after a message of the person", [WORD]], ["after a part of the reply", [PART]], ["after both", [PART, WORD]], ["after its call without a result", [itsCall("new", 1, false)]]] as [string, ModelMessage[]][])("a pause that is over sends the provider no yes any more: closed %s", async (_, more) => {
+    const yes = [...input.answers({ messages: ofTheProvider() }, [{ answers: [{ askId: "r", status: "resolved" }] }], { started: [] }).native.messages, ...more];
+    const next: ModelMessage = { role: "user", content: "next" };
+    expect((await sentOn([...yes, next])).answers).toMatchObject([{ approved: true }]); // what it is about
+    const closed = input.close({ messages: yes }, { started: input.openAsks({ messages: yes }).map(({ key }) => key) }).native.messages;
+    expect((await sentOn([...closed, next])).answers).toMatchObject([{ approvalId: "r", approved: false }]);
+    expect(input.openAsks({ messages: closed })).toEqual([]);
+  });
+
+  it("one result for two yeses with the same arguments counts for none of them, and two count for both", async () => {
+    const two = [{ role: "assistant", content: [1, 2].flatMap((n) => [{ type: "tool-call", toolCallId: `m${n}`, toolName: "pay", input: { n: 1 }, providerExecuted: true }, { type: "tool-approval-request", approvalId: `r${n}`, toolCallId: `m${n}` }]) }, { role: "tool", content: [1, 2].map((n) => ({ type: "tool-approval-response", approvalId: `r${n}`, approved: true, providerExecuted: true })) }] as ModelMessage[];
+    const left = async (...more: ModelMessage[]) => (await sentOn([...input.close({ messages: [...two, ...more] }, NOTHING).native.messages, WORD])).answers.map((one) => one["approved"]);
+    expect(await left(itsCall("a"))).toEqual([false, false]);
+    expect(await left(itsCall("a"), itsCall("b"))).toEqual([true, true]);
+  });
+
+  it("a yes whose tool has its result stays, and one beside it without a result is a no", async () => {
+    const two = [{ role: "assistant", content: [1, 2].flatMap((n) => [{ type: "tool-call", toolCallId: `m${n}`, toolName: "pay", input: { n }, providerExecuted: true }, { type: "tool-approval-request", approvalId: `r${n}`, toolCallId: `m${n}` }]) }, { role: "tool", content: [1, 2].map((n) => ({ type: "tool-approval-response", approvalId: `r${n}`, approved: true, providerExecuted: true })) }] as ModelMessage[];
+    const left = async (...more: ModelMessage[]) => (await sentOn([...input.close({ messages: [...two, ...more] }, NOTHING).native.messages, WORD])).answers.map((one) => one["approved"]);
+    expect(await left()).toEqual([false, false]);
+    expect(await left(itsCall("new", 2))).toEqual([false, true]);
+    expect(await left(itsCall("a", 1), itsCall("b", 2), PART)).toEqual([true, true]);
+    expect(await left(itsCall("a", 3), itsCall("b", 4))).toEqual([false, false]); // of other calls of the same tool
+    expect(input.close({ messages: [...two, itsCall("a", 1), itsCall("b", 2)] }, NOTHING).native.messages).toEqual([...two, itsCall("a", 1), itsCall("b", 2)]);
+  });
+
   it("a call of the provider's counts as answered once a reply came after its yes", () => {
     const messages = [{ role: "assistant", content: [{ type: "tool-call", toolCallId: "m", toolName: "mcp.x", input: {}, providerExecuted: true }, { type: "tool-approval-request", approvalId: "r", toolCallId: "m" }] }, { role: "tool", content: [{ type: "tool-approval-response", approvalId: "r", approved: true }] }];
     expect(input.openAsks({ messages }).map(({ key }) => key)).toEqual(["approval r"]);
-    expect(input.answers({ messages }, [], { started: ["approval r"] }).native.messages.slice(1)).toEqual([{ role: "tool", content: [{ type: "tool-approval-response", approvalId: "r", approved: false, reason: expect.stringContaining("not known") }] }]);
+    expect(input.answers({ messages }, [], { started: ["approval r"] }).native.messages.slice(1)).toEqual([{ role: "tool", content: [{ type: "tool-approval-response", approvalId: "r", approved: false, reason: expect.stringContaining("not known"), providerExecuted: true }] }]);
     expect(input.openAsks({ messages: [...messages, { role: "assistant", content: [] }] })).toEqual([]);
   });
 
@@ -587,6 +650,45 @@ describe("a user's message", () => {
     const { prompts } = await run([...native]);
     expect(JSON.stringify(prompts[0])).toContain("and hurry");
     expect(prompts[0]![0]!["content"]).toMatchObject([{ type: "text" }, { type: "file", mediaType: "image/png" }]);
+  });
+
+  describe("a file that the provider has already", () => {
+    const sent = (uploadedFile: unknown, source: object = { type: "file", fileId: "mine", mediaType: "application/pdf" }, type = "file") => {
+      const { native, notApplied } = createVercelInput((uploadedFile === undefined ? {} : { uploadedFile }) as never).messages([{ id: "m", role: "user", content: [{ type: "text", text: "a" }, { type, source, filename: "a.pdf" }] } as never]);
+      return { file: native[0]!.content[1], why: notApplied.map(({ path, reason }) => [path.join("."), reason]) };
+    };
+    const reference = { openai: "file-1", anthropic: "file-2" };
+
+    it("goes on as the app knows it, and never under the id that was sent", () => {
+      const asked: string[] = [];
+      const { file: out, why } = sent((id: string) => (asked.push(id), reference));
+      expect(out).toEqual({ type: "file", data: { type: "reference", reference }, mediaType: "application/pdf", filename: "a.pdf" });
+      expect(why).toEqual([]);
+      expect(asked).toEqual(["mine"]);
+      expect(JSON.stringify(out)).not.toContain("mine");
+      expect(sent(() => reference, { type: "file", fileId: "mine" }, "image").file).toMatchObject({ mediaType: "image/*" });
+    });
+
+    it("stays out and is named if the app doesn't know it, or gives something else than names with ids", () => {
+      const rejected = async () => { throw new Error("late"); };
+      for (const none of [() => undefined, () => ({}), () => ({ openai: "" }), () => ({ openai: 7 }), () => "file-1", () => 1, () => ["file-1"], () => { throw new Error("no"); }, async () => reference, rejected])
+        expect(sent(none)).toEqual({ file: undefined, why: [["messages.0.content.1", "The app doesn't allow this file id: send the file's bytes, as base64."]] });
+      expect(sent(undefined).why[0]![1]).toContain("takes no file by its id");
+      expect(sent(() => reference, { type: "file", fileId: "mine" }).why).toEqual([["messages.0.content.1", "A file by its id needs its media type."]]);
+      expect(sent(() => reference, { type: "file", fileId: 7, mediaType: "application/pdf" }).file).toBeUndefined();
+    });
+
+    it("isn't asked about bytes, a link, or a file in a client's result", () => {
+      const asked: string[] = [];
+      const setup = { uploadedFile: (id: string) => (asked.push(id), reference), clientTools: ["pick"], resultFiles: "file" as const };
+      sent(setup.uploadedFile, { type: "url", url: "https://x.example/a", mediaType: "application/pdf" });
+      sent(setup.uploadedFile, { type: "base64", data: "aGk=", mediaType: "application/pdf" });
+      const pause = { messages: [{ role: "assistant", content: [{ type: "tool-call", toolCallId: "c", toolName: "pick", input: {} }] }] };
+      const { native, notApplied } = createVercelInput(setup).answers(pause, [{ results: [{ toolCallId: "c", content: [{ type: "file", source: { type: "file", fileId: "mine", mediaType: "application/pdf" } }] }] }], { started: [] });
+      expect(asked).toEqual([]);
+      expect(JSON.stringify(native)).not.toContain("file-1");
+      expect(notApplied).toHaveLength(1);
+    });
   });
 
   it("a link, a file id, and data that isn't base64 stay out and are named", () => {

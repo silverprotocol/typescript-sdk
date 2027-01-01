@@ -1,5 +1,495 @@
 [
   {
+    "withheld": "A known key and a login in a web address go out in no words of a question any more, its `message`, its `reason` and what its choices say: `[removed]` stands for it, so a person sees that something stood there. Other words stay letter for letter, also a signed link to a stored file.",
+    "first": {
+      "1.0": "1.0.0-rc.37",
+      "0.12": "0.12.39"
+    },
+    "notice": "SP-2027-01-01-7",
+    "usage": "No count changes.",
+    "stored": "a question that you stored keeps its words. `openAsks()` cleans what it gives back; clean your own copy with `publicAskText()` of `@silverprotocol/core` before you show it again."
+  },
+  {
+    "withheld": "A question for an approval that says that not all details of its call can be shown has no `grantModes`, also with the option of that name: it takes a plain yes or a no.",
+    "first": {
+      "1.0": "1.0.0-rc.37"
+    },
+    "notice": "SP-2026-12-30-4",
+    "usage": "No count changes.",
+    "stored": "a question that you stored with modes keeps them, and a yes to it names one. To have it without them, end the pause with a stop and let it come again."
+  },
+  {
+    "withheld": "A question for an approval says at the end of its `message` that not all details of its call can be shown, also when the SDK's request has other arguments than the card.",
+    "first": {
+      "1.0": "1.0.0-rc.37",
+      "0.12": "0.12.39"
+    },
+    "notice": "SP-2027-01-01-3",
+    "usage": "No count changes.",
+    "stored": "a question that is still open doesn't say it. Compare the call's `input` in the SDK's own messages with the card before you pass on a yes."
+  },
+  {
+    "withheld": "In the address of a source or a citation, `[removed]` stands for a user name and a password, and for a known form of a key. So it does in a title or a file name that is nothing but an address. The rest of it stays letter for letter.",
+    "first": {
+      "1.0": "1.0.0-rc.37",
+      "0.12": "0.12.39"
+    },
+    "notice": "SP-2027-01-01-4",
+    "usage": "No count changes.",
+    "stored": "they keep the address as it was. Take such parts out before you send them to a client again."
+  },
+  {
+    "withheld": "With a tool that the provider runs, a question for an approval says at the end of its `message` when a number in the call may have been rounded.",
+    "first": {
+      "1.0": "1.0.0-rc.37",
+      "0.12": "0.12.35"
+    },
+    "notice": "SP-2026-12-31-1",
+    "usage": "No count changes.",
+    "stored": "a question that is still open doesn't say it, and the SDK's messages have the rounded number too."
+  },
+  {
+    "withheld": "A question for an approval says in more cases than before that not all details of its call can be shown.",
+    "first": {
+      "1.0": "1.0.0-rc.37",
+      "0.12": "0.12.35"
+    },
+    "notice": "SP-2026-12-30-4",
+    "usage": "No count changes.",
+    "stored": "a question that is still open doesn't say it. Look at the call's `input` in the SDK's own messages before you pass on a yes."
+  },
+  {
+    "change": "What a tool returned stands once, as one `data` block in `content`, unless it is a text. Before, it stood in `structuredContent`, and in `content` as JSON text. A text stays as it was, and so does an MCP tool's result that has MCP's own form. An MCP tool for which your app gives `tools()` an `outputSchema` returns a plain value, and that one changes, too. A view that the app names for the tool still has the value in `uiData`, by this package's own choice.",
+    "first": "1.0.0-rc.37",
+    "options": {},
+    "framework": "made-up parts in the form of ai 7.1.21",
+    "native": [
+      {
+        "type": "start"
+      },
+      {
+        "type": "start-step",
+        "request": {},
+        "warnings": []
+      },
+      {
+        "type": "tool-call",
+        "toolCallId": "c",
+        "toolName": "weather",
+        "input": {}
+      },
+      {
+        "type": "tool-result",
+        "toolCallId": "c",
+        "toolName": "weather",
+        "input": {},
+        "output": {
+          "celsius": 21
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "tool.done",
+        "turnId": "turn_i_1",
+        "toolCallId": "c",
+        "outcome": "ok",
+        "structuredContent": {
+          "celsius": 21
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"celsius\":21}"
+          }
+        ]
+      }
+    ],
+    "after": [
+      {
+        "type": "tool.done",
+        "turnId": "turn_i_1",
+        "toolCallId": "c",
+        "outcome": "ok",
+        "content": [
+          {
+            "type": "data",
+            "name": "weather",
+            "data": {
+              "celsius": 21
+            }
+          }
+        ]
+      }
+    ],
+    "toldApart": {
+      "says": "a `tool.done` with a `structuredContent` and the same value as JSON text in its one block is from an earlier release, unless an MCP server or your app sent both",
+      "at": [
+        "tool.done",
+        "structuredContent"
+      ]
+    },
+    "earlierValueWith": "none",
+    "usage": "Code that read such a value in `structuredContent` reads `data` of the block. Stored events keep the old form, so read both."
+  },
+  {
+    "change": "A result whose arguments are those of its call, with their members in another order, has no `executedInput`. Before, it had one, as if a person had changed them.",
+    "first": "1.0.0-rc.37",
+    "options": {},
+    "framework": "made-up parts in the form of ai 7.1.21",
+    "native": [
+      {
+        "type": "start"
+      },
+      {
+        "type": "start-step",
+        "request": {},
+        "warnings": []
+      },
+      {
+        "type": "tool-call",
+        "toolCallId": "c",
+        "toolName": "pay",
+        "input": {
+          "a": 1,
+          "b": 2
+        }
+      },
+      {
+        "type": "tool-result",
+        "toolCallId": "c",
+        "toolName": "pay",
+        "input": {
+          "b": 2,
+          "a": 1
+        },
+        "output": "ok"
+      }
+    ],
+    "before": [
+      {
+        "type": "tool.done",
+        "turnId": "turn_i_1",
+        "toolCallId": "c",
+        "outcome": "ok",
+        "content": [
+          {
+            "type": "text",
+            "text": "ok"
+          }
+        ],
+        "executedInput": {
+          "b": 2,
+          "a": 1
+        }
+      }
+    ],
+    "after": [
+      {
+        "type": "tool.done",
+        "turnId": "turn_i_1",
+        "toolCallId": "c",
+        "outcome": "ok",
+        "content": [
+          {
+            "type": "text",
+            "text": "ok"
+          }
+        ]
+      }
+    ],
+    "toldApart": "cannot",
+    "earlierValueWith": "none"
+  },
+  {
+    "change": "When Anthropic's model refuses, `finishReason` is `refusal`. Before, it was `safety_blocked`. OpenAI's refusal stays `safety_blocked`, because the SDK gives no word of its own for it.",
+    "first": "1.0.0-rc.37",
+    "options": {},
+    "framework": "ai 7.1.21 and Anthropic's provider package, with a made-up reply",
+    "native": [
+      {
+        "type": "start"
+      },
+      {
+        "type": "start-step",
+        "request": {},
+        "warnings": []
+      },
+      {
+        "type": "text-start",
+        "id": "1"
+      },
+      {
+        "type": "text-delta",
+        "id": "1",
+        "text": "a"
+      },
+      {
+        "type": "text-end",
+        "id": "1"
+      },
+      {
+        "type": "finish-step",
+        "finishReason": "content-filter",
+        "rawFinishReason": "refusal",
+        "usage": {
+          "inputTokens": 3,
+          "outputTokens": 4,
+          "totalTokens": 7
+        },
+        "response": {}
+      },
+      {
+        "type": "finish",
+        "finishReason": "content-filter",
+        "rawFinishReason": "refusal",
+        "totalUsage": {
+          "inputTokens": 3,
+          "outputTokens": 4,
+          "totalTokens": 7
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "turn.done",
+        "turnId": "turn_i_1",
+        "outcome": {
+          "type": "success"
+        },
+        "finishReason": "safety_blocked",
+        "usage": {
+          "inputTokens": 3,
+          "outputTokens": 4,
+          "totalTokens": 7
+        }
+      }
+    ],
+    "after": [
+      {
+        "type": "turn.done",
+        "turnId": "turn_i_1",
+        "outcome": {
+          "type": "success"
+        },
+        "finishReason": "refusal",
+        "usage": {
+          "inputTokens": 3,
+          "outputTokens": 4,
+          "totalTokens": 7
+        }
+      }
+    ],
+    "toldApart": {
+      "says": "a `turn.done` with `safety_blocked`, whose last message has `rawFinishReason` `refusal` in its `metadata`, comes from an earlier release",
+      "at": [
+        "turn.done",
+        "finishReason"
+      ]
+    },
+    "earlierValueWith": "none",
+    "usage": "If you count blocked replies by `safety_blocked` alone, count `refusal` too."
+  },
+  {
+    "change": "When Anthropic paused a reply that isn't finished, `finishReason` is `pause_turn`. Before, it was `stop`, as for a finished one. A turn that waits for an answer or a result says `paused`, as before.",
+    "first": "1.0.0-rc.37",
+    "options": {},
+    "framework": "ai 7.1.21 and Anthropic's provider package, with a made-up reply",
+    "native": [
+      {
+        "type": "start"
+      },
+      {
+        "type": "start-step",
+        "request": {},
+        "warnings": []
+      },
+      {
+        "type": "text-start",
+        "id": "1"
+      },
+      {
+        "type": "text-delta",
+        "id": "1",
+        "text": "a"
+      },
+      {
+        "type": "text-end",
+        "id": "1"
+      },
+      {
+        "type": "finish-step",
+        "finishReason": "stop",
+        "rawFinishReason": "pause_turn",
+        "usage": {
+          "inputTokens": 3,
+          "outputTokens": 4,
+          "totalTokens": 7
+        },
+        "response": {}
+      },
+      {
+        "type": "finish",
+        "finishReason": "stop",
+        "rawFinishReason": "pause_turn",
+        "totalUsage": {
+          "inputTokens": 3,
+          "outputTokens": 4,
+          "totalTokens": 7
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "turn.done",
+        "turnId": "turn_i_1",
+        "outcome": {
+          "type": "success"
+        },
+        "finishReason": "stop",
+        "usage": {
+          "inputTokens": 3,
+          "outputTokens": 4,
+          "totalTokens": 7
+        }
+      }
+    ],
+    "after": [
+      {
+        "type": "turn.done",
+        "turnId": "turn_i_1",
+        "outcome": {
+          "type": "success"
+        },
+        "finishReason": "pause_turn",
+        "usage": {
+          "inputTokens": 3,
+          "outputTokens": 4,
+          "totalTokens": 7
+        }
+      }
+    ],
+    "toldApart": {
+      "says": "a `turn.done` with `stop`, whose last message has `rawFinishReason` `pause_turn` in its `metadata`, comes from an earlier release",
+      "at": [
+        "turn.done",
+        "finishReason"
+      ]
+    },
+    "earlierValueWith": "none",
+    "usage": "To let the model go on, start a run with your stored messages as they are."
+  },
+  {
+    "change": "A question that your app reports after the run's last part leaves the `finishReason` of a reply that was cut short or blocked as it was, such as `token_limit`. Before, it was `paused`.",
+    "first": "1.0.0-rc.37",
+    "options": {
+      "hostCompletion": true
+    },
+    "framework": "made-up events in the form of ai 7.1.21",
+    "native": [
+      {
+        "type": "start"
+      },
+      {
+        "type": "start-step",
+        "request": {},
+        "warnings": []
+      },
+      {
+        "type": "text-start",
+        "id": "1"
+      },
+      {
+        "type": "text-delta",
+        "id": "1",
+        "text": "a"
+      },
+      {
+        "type": "text-end",
+        "id": "1"
+      },
+      {
+        "type": "finish-step",
+        "finishReason": "length",
+        "rawFinishReason": "max_tokens",
+        "usage": {
+          "inputTokens": 3,
+          "outputTokens": 4,
+          "totalTokens": 7
+        },
+        "response": {}
+      },
+      {
+        "type": "finish",
+        "finishReason": "length",
+        "rawFinishReason": "max_tokens",
+        "totalUsage": {
+          "inputTokens": 3,
+          "outputTokens": 4,
+          "totalTokens": 7
+        }
+      },
+      {
+        "type": "__host_ask__",
+        "ask": {
+          "askId": "q",
+          "kind": "text",
+          "message": "Which one?"
+        }
+      },
+      {
+        "type": "__host_complete__"
+      }
+    ],
+    "before": [
+      {
+        "type": "turn.done",
+        "turnId": "turn_i_1",
+        "outcome": {
+          "type": "paused",
+          "asks": [
+            {
+              "askId": "q",
+              "kind": "text",
+              "message": "Which one?"
+            }
+          ]
+        },
+        "finishReason": "paused",
+        "usage": {
+          "inputTokens": 3,
+          "outputTokens": 4,
+          "totalTokens": 7
+        }
+      }
+    ],
+    "after": [
+      {
+        "type": "turn.done",
+        "turnId": "turn_i_1",
+        "outcome": {
+          "type": "paused",
+          "asks": [
+            {
+              "askId": "q",
+              "kind": "text",
+              "message": "Which one?"
+            }
+          ]
+        },
+        "finishReason": "token_limit",
+        "usage": {
+          "inputTokens": 3,
+          "outputTokens": 4,
+          "totalTokens": 7
+        }
+      }
+    ],
+    "toldApart": "cannot",
+    "earlierValueWith": "none",
+    "usage": "Read the pause from `outcome.type`, not from `finishReason`."
+  },
+  {
     "change": "A question for an approval says at the end of its `message` when its call has arguments that can't be shown. Before, nothing in the question said so.",
     "first": "1.0.0-rc.33",
     "options": {},

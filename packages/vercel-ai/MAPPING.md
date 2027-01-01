@@ -108,8 +108,7 @@ This package has looked at each of these and leaves it out. No notice tells of i
 |  |  | `tool.done` `content[].text` | “The tool call failed. Details are not shown.” |
 | `carryErrorText` | Why a call can't be read (`tool-call` `error`) | `ext.vercel.invalid-tool-call` `error` | “The request failed. Details are not shown.” |
 | `carryErrorText` | Why a tool that the provider runs failed, by its result (`tool-result` `output.error`) | `tool.done` `errorText` | “The tool call failed. Details are not shown.” |
-|  |  | `tool.done` `structuredContent.error` | “The tool call failed. Details are not shown.” |
-|  |  | `tool.done` `content[].text` | the result as text, with the fixed text in it |
+|  |  | `tool.done` `content[].data.error` | “The tool call failed. Details are not shown.” |
 | `carryCost` | What a reply cost, by a member that is named as a cost (`text-start` `providerMetadata.*`) The same kind of data can still go out, option or not: the provider's own answer, with the SDK's `includeRawChunks`. | `text.start` `providerMetadata.*.*` | nothing |
 | `carryCost` | What a reply cost, by a member that is named as a cost (`text-delta` `providerMetadata.*`) The same kind of data can still go out, option or not: the provider's own answer, with the SDK's `includeRawChunks`. | `text.delta` `providerMetadata.*.*` | nothing |
 | `carryCost` | What a reply cost, by a member that is named as a cost (`text-end` `providerMetadata.*`) The same kind of data can still go out, option or not: the provider's own answer, with the SDK's `includeRawChunks`. | `text.end` `providerMetadata.*.*` | nothing |
@@ -191,7 +190,7 @@ provider's code.
 | A member that this version doesn't know, in a place that isn't passed on itself: the `providerMetadata` of a step's end, a tool's `toolMetadata`, a `usage`, and beside the known members of a part. No notice tells of it | §8.0, Members | everywhere |
 | The token counts of a turn that ended well, if one of its steps reported no count at all. The SDK counts that step as 0, and its total would look whole. Add up the `usage` of the messages instead: that is the least it was | §8.0 item 4 | `turn.done` `usage` |
 | After your app has reported that it stopped the run: the text, the thinking, the pieces of a call's input and the ends of the steps that the SDK still gives. Of anything else that comes then, such as the result of a tool that ran on, clients get a notice (`ext.vercel.unparsed`, `unplaced`) with its name, not its content | §8, Host obligation 9 | everywhere |
-| A text that a tool returned, a second time as data. It stands once, in `content`. Every other value stands there as JSON and in `structuredContent` as it is. If the app names a view for the tool, the text is in `uiData` as well. An MCP tool's result stays as its server sent it | §2.1 | `tool.done` `structuredContent` |
+| What a tool returned, a second time. It stands once, in `content`: a text as a text, every other value as one `data` block. If the app names a view for the tool, the value is in `uiData` as well. An MCP tool's result that has MCP's own form stays as its server sent it | §2.1 | `tool.done` `structuredContent` |
 
 ## 6. When something fails
 
@@ -202,9 +201,9 @@ What clients read. With `carryErrorText: true` they read the framework's own tex
 | A run or a reply fails | `error` `error` | “The request failed. Details are not shown.” | `error` `message`, `turn.error` `message` |
 | A tool throws, or its MCP server can't be reached | `tool-error` `error` | “The tool call failed. Details are not shown.” | `tool.done` `errorText`, `tool.done` `content[].text` |
 | The model calls a tool in a way that can't be read | `tool-call` `error` | “The request failed. Details are not shown.” | `ext.vercel.invalid-tool-call` `error` |
-| A call to an MCP server that OpenAI runs: its result has the type `call`, a `serverLabel` and an `error` that is not `null`; the call counts as failed. An `error` without a `message`, such as one that holds the tool's own answer, gives the fixed text on request, too (read at @ai-sdk/openai 4.0.145) | `tool-result` `output.error` | “The tool call failed. Details are not shown.” | `tool.done` `errorText`, `tool.done` `structuredContent.error`, `tool.done` `content[].text` |
-| Another tool that the provider runs: its result has `isError` or `is_error` as `true`, or a `type` that ends in `error`; if it only has an `error`, only the texts in that member (read at @ai-sdk/anthropic 4.0.129) | `tool-result` `output` | “The tool call failed. Details are not shown.” | `tool.done` `structuredContent.*`, `tool.done` `content[].text` |
-| A program that the provider runs: what it printed; its exit code or outcome says that it ended badly, and the call counts as a success (read at @ai-sdk/anthropic 4.0.129) | `tool-result` `output.stderr` | the words of the tool or the program, without known forms of keys | `tool.done` `structuredContent.stderr`, `tool.done` `content[].text` |
+| A call to an MCP server that OpenAI runs: its result has the type `call`, a `serverLabel` and an `error` that is not `null`; the call counts as failed. An `error` without a `message`, such as one that holds the tool's own answer, gives the fixed text on request, too (read at @ai-sdk/openai 4.0.145) | `tool-result` `output.error` | “The tool call failed. Details are not shown.” | `tool.done` `errorText`, `tool.done` `content[].data.error` |
+| Another tool that the provider runs: its result has `isError` or `is_error` as `true`, or a `type` that ends in `error`; if it only has an `error`, only the texts in that member (read at @ai-sdk/anthropic 4.0.129) | `tool-result` `output` | “The tool call failed. Details are not shown.” | `tool.done` `content[].data.*` |
+| A program that the provider runs: what it printed; its exit code or outcome says that it ended badly, and the call counts as a success (read at @ai-sdk/anthropic 4.0.129) | `tool-result` `output.stderr` | the words of the tool or the program, without known forms of keys | `tool.done` `content[].data.stderr` |
 | Your app reports a failure: `message` is a text. A thrown error there gets the fixed text | `__host_error__` `message` | your app's own words | `error` `message`, `turn.error` `message` |
 | A subagent fails | none |  |  |
 

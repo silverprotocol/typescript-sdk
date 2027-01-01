@@ -45,14 +45,14 @@
     "module": "input",
     "tag": "beta",
     "decl": [
-      "export interface VercelInputSetup<Model = unknown> {\n    clientTools?: readonly string[];\n    allowLink?: (url: string) => boolean;\n    resultFiles?: \"file\" | \"file-data\";\n    checkEdit?: (toolName: string, input: JsonValue) => unknown;\n    grantModes?: boolean;\n    steering?: boolean;\n    model?: (name: string) => Model | undefined;\n    reasoning?: boolean;\n    temperature?: boolean;\n    topP?: boolean;\n    maxTokens?: number;\n    stopSequences?: boolean;\n    toolChoice?: boolean;\n    toolChoiceNames?: readonly string[];\n}"
+      "export interface VercelInputSetup<Model = unknown> {\n    clientTools?: readonly string[];\n    questionTools?: VercelQuestionTools;\n    allowLink?: (url: string) => boolean;\n    uploadedFile?: (fileId: string) => Readonly<Record<string, string>> | undefined;\n    resultFiles?: \"file\" | \"file-data\";\n    checkEdit?: (toolName: string, input: JsonValue) => unknown;\n    signedApprovals?: boolean;\n    grantModes?: boolean;\n    steering?: boolean;\n    model?: (name: string) => Model | undefined;\n    reasoning?: boolean;\n    temperature?: boolean;\n    topP?: boolean;\n    maxTokens?: number;\n    stopSequences?: boolean;\n    toolChoice?: boolean;\n    toolChoiceNames?: readonly string[];\n}"
     ]
   },
   "VercelNormalizerOptions": {
     "module": "index",
     "tag": "public",
     "decl": [
-      "export interface VercelNormalizerOptions extends ToolViewOptions, GrantModeOptions {\n    invokeId?: string;\n    threadId?: string;\n    target?: string;\n    carryErrorText?: boolean;\n    carrySummary?: boolean;\n    carryToolList?: boolean;\n    carryCost?: boolean;\n    carryOriginal?: boolean;\n    hostCompletion?: boolean;\n    modelId?: string;\n    stepLimit?: VercelStepLimit;\n}"
+      "export interface VercelNormalizerOptions extends ToolViewOptions, GrantModeOptions {\n    invokeId?: string;\n    threadId?: string;\n    target?: string;\n    carryErrorText?: boolean;\n    carrySummary?: boolean;\n    carryToolList?: boolean;\n    carryCost?: boolean;\n    carryOriginal?: boolean;\n    hostCompletion?: boolean;\n    modelId?: string;\n    stepLimit?: VercelStepLimit;\n    questionTools?: VercelQuestionTools;\n}"
     ],
     "uses": {
       "GrantModeOptions": [
@@ -68,6 +68,20 @@
     "tag": "beta",
     "decl": [
       "export interface VercelPause<Message = unknown> {\n    messages: readonly Message[];\n}"
+    ]
+  },
+  "VercelQuestion": {
+    "module": "question",
+    "tag": "beta",
+    "decl": [
+      "export interface VercelQuestion {\n    message: string;\n    schema?: JsonValue;\n}"
+    ]
+  },
+  "VercelQuestionTools": {
+    "module": "question",
+    "tag": "beta",
+    "decl": [
+      "export type VercelQuestionTools = Readonly<Record<string, (input: JsonValue) => VercelQuestion | undefined>>;"
     ]
   },
   "VercelReasoning": {
@@ -123,7 +137,7 @@
     "module": "input",
     "tag": "beta",
     "decl": [
-      "export interface VercelToolMessage {\n    role: \"tool\";\n    content: ({\n        type: \"tool-approval-response\";\n        approvalId: string;\n        approved: boolean;\n        reason?: string;\n    } | {\n        type: \"tool-result\";\n        toolCallId: string;\n        toolName: string;\n        output: VercelToolOutput;\n    })[];\n}"
+      "export interface VercelToolMessage {\n    role: \"tool\";\n    content: ({\n        type: \"tool-approval-response\";\n        approvalId: string;\n        approved: boolean;\n        reason?: string;\n        providerExecuted?: boolean;\n    } | {\n        type: \"tool-result\";\n        toolCallId: string;\n        toolName: string;\n        output: VercelToolOutput;\n    })[];\n}"
     ]
   },
   "VercelToolOutput": {
@@ -133,11 +147,18 @@
       "export type VercelToolOutput = {\n    type: \"text\";\n    value: string;\n} | {\n    type: \"json\";\n    value: JsonValue;\n} | {\n    type: \"error-text\";\n    value: string;\n} | {\n    type: \"content\";\n    value: ({\n        type: \"text\";\n        text: string;\n    } | VercelToolFile)[];\n} | {\n    type: \"execution-denied\";\n    reason?: string;\n};"
     ]
   },
+  "VercelUploadedFile": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface VercelUploadedFile {\n    type: \"file\";\n    data: any;\n    mediaType: string;\n    filename?: string;\n}"
+    ]
+  },
   "VercelUserMessage": {
     "module": "input",
     "tag": "beta",
     "decl": [
-      "export interface VercelUserMessage {\n    role: \"user\";\n    content: ({\n        type: \"text\";\n        text: string;\n    } | {\n        type: \"file\";\n        data: string;\n        mediaType: string;\n        filename?: string;\n    })[];\n}"
+      "export interface VercelUserMessage {\n    role: \"user\";\n    content: ({\n        type: \"text\";\n        text: string;\n    } | {\n        type: \"file\";\n        data: string;\n        mediaType: string;\n        filename?: string;\n    } | VercelUploadedFile)[];\n}"
     ]
   },
   "createVercelInput": {
