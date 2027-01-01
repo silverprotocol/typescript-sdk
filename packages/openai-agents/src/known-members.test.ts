@@ -26,18 +26,18 @@ const said = (annotation: Json): JsonValue[] => [
 ];
 const call = (type: string, more: Json = {}): JsonValue => raw({ type: "response.output_item.added", output_index: 0, item: { type, id: "f", call_id: "c", name: "t", arguments: "", ...more } });
 
-/** What it is, the object with every member that is known, the natives that hold it, and where it goes out. */
+/** What it is, the object with every member that is known, the natives that hold it, and what goes out, if that is a block of its own. */
 const builtin = (rawItem: Json): JsonValue[] => [created, completed, item("tool_called", { id: "i", callId: "c", status: "completed", ...rawItem })];
 const shellGave = (entry: Json): JsonValue[] => [...builtin({ type: "shell_call", action: { commands: ["ls"] } }), item("tool_output", { type: "shell_call_output", callId: "c", output: [entry] })];
 const failed = (misalignment: Json): JsonValue[] => [created, raw({ type: "response.failed", response: { id: "r", error: { code: "misalignment_policy_violation", message: "m", misalignment } } })];
-const KINDS: [string, Json, (object: Json) => JsonValue[]][] = [
+const KINDS: [string, Json, (object: Json) => JsonValue[], as?: Json][] = [
   ["a file's annotation", { type: "file_citation", file_id: "f1", filename: "a.pdf", index: 1 }, said],
   ["a container file's annotation", { type: "container_file_citation", container_id: "c1", file_id: "f1", filename: "a.pdf", start_index: 0, end_index: 2 }, said],
   ["a page that a web search read", { type: "url", url: "https://a.example" }, (o) => hosted("web_search_call", { action: { type: "search", query: "q", sources: [o] } })],
   ["a feed that a web search read", { type: "api", name: "oai-weather" }, (o) => hosted("web_search_call", { action: { type: "search", query: "q", sources: [o] } })],
   ["a hit in a file", { file_id: "f1", filename: "a.pdf", score: 0.5, text: "words", attributes: { "my own": SECRET.length } }, (o) => hosted("file_search_call", { queries: ["q"], results: [o] })],
-  ["what a program printed", { type: "logs", logs: "3" }, (o) => hosted("code_interpreter_call", { code: "1+2", outputs: [o] })],
-  ["a picture that a program made", { type: "image", url: "https://a.example/p.png" }, (o) => hosted("code_interpreter_call", { code: "1+2", outputs: [o] })],
+  ["what a program printed", { type: "logs", logs: "3" }, (o) => hosted("code_interpreter_call", { code: "1+2", outputs: [o] }), { type: "text", text: "3" }],
+  ["a picture that a program made", { type: "image", url: "https://a.example/p.png" }, (o) => hosted("code_interpreter_call", { code: "1+2", outputs: [o] }), { type: "image", source: { type: "url", url: "https://a.example/p.png" } }],
   [
     "a safety check that somebody has accepted",
     { id: "s1", code: "c", message: "Look first." },
@@ -67,10 +67,10 @@ const notices = (events: AgEvent[]): AgEvent[] => events.filter((e) => e.type ==
 const rest = (events: AgEvent[]): JsonValue => JSON.parse(JSON.stringify(events.filter((e) => e.type !== "ext.openai.unparsed").map(({ seq: _, ...e }) => e)));
 
 describe("an object that is passed on as it is", () => {
-  it.each(KINDS)("%s: every member that is known goes out, and there is no notice", (_, object, natives) => {
+  it.each(KINDS)("%s: every member that is known goes out, and there is no notice", (_, object, natives, as = object) => {
     const events = run(natives(object));
     expect(notices(events)).toEqual([]);
-    expect(JSON.stringify(events)).toContain(JSON.stringify(object));
+    expect(JSON.stringify(events)).toContain(JSON.stringify(as));
   });
 
   it.each(KINDS)("%s: a new member is only named, and nothing else changes", (_, object, natives) => {

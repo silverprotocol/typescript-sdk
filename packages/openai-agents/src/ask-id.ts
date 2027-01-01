@@ -88,6 +88,12 @@ export function replyOf(state: object, rawItem: unknown): unknown {
 /** What the SDK's adapters write for a reply that got no id. */
 const NO_ID = "FAKE_ID";
 
+/** What a call gives to its tool, by value: of its item, or of the SDK's request for an approval. An item can have it in OpenAI's own only. */
+export function givenTo(rawItem: unknown): JsonValue {
+  const inside = member(rawItem, "arguments") === undefined ? member(member(rawItem, "providerData"), "arguments") : undefined;
+  return sentArguments(typeof inside === "string" ? { arguments: inside } : rawItem);
+}
+
 /**
  * The `askId` for a request. `callId`: the id of its call. `reply`: the provider's id of the model's reply that asked for it. A
  * request of a hosted MCP server has an id of its own, by which OpenAI decides what runs: it stays as it is.

@@ -16,7 +16,7 @@ export interface OpenaiFunctionTool {
 
 /** What an answer brought for one call: the arguments it runs with, or the result that a client's run of it gave. */
 type Brought = { original: string } & ({ input: string } | { result: unknown });
-type Kind = { of: "editable"; fits: (input: unknown) => boolean } | { of: "client" };
+type Kind = { of: "editable"; fits: (input: unknown) => boolean } | { of: "client"; asksPerson: boolean };
 
 const KINDS = new WeakMap<object, Kind>();
 /** What is brought to the calls of one paused run, by the run's own `RunContext`: a tool gets that very
@@ -36,6 +36,14 @@ function take(runContext: unknown, input: string, details: unknown): Brought | u
   calls.delete(String(id));
   if ((read(call, "arguments") ?? input) !== brought.original) throw new Error("An answer to another call has this id, so it did not run.");
   return brought;
+}
+
+/** The calls that a client has run, by the run's own `RunContext`. */
+const RUN_BY_CLIENT = new WeakMap<object, Set<string>>();
+/** Whether a client's result ended this call: the tool's own `execute` never runs then. Once for each. */
+export function endedByClient(context: unknown): boolean {
+  const runContext = read(context, "runContext");
+  return isObject(runContext) && RUN_BY_CLIENT.get(runContext)?.delete(String(read(read(context, "toolCall"), "callId"))) === true;
 }
 
 /** Whether somebody said yes to this call. */
@@ -76,12 +84,16 @@ export function editable<Tool extends OpenaiFunctionTool>(tool: Tool, fits: (inp
  * A tool that the client runs: its result is what the client sends for the call. Create it with
  * `needsApproval: true`, so that the run waits: without it the run fails. Its own `execute` never runs.
  *
+ * `asksPerson: true` is for a tool that only asks the person something: then the `reply` of a yes is its result. Without it such
+ * a reply is refused, since a client can have meant it as changed arguments.
+ *
  * @beta
  */
-export function clientTool<Tool extends OpenaiFunctionTool>(tool: Tool): Tool {
-  return wrapped(tool, { of: "client" }, async (runContext, input, details) => {
+export function clientTool<Tool extends OpenaiFunctionTool>(tool: Tool, options: { readonly asksPerson?: boolean } = {}): Tool {
+  return wrapped(tool, { of: "client", asksPerson: options.asksPerson === true }, async (runContext, input, details) => {
     const brought = take(runContext, input, details);
     if (brought === undefined || !("result" in brought)) throw new Error("No client has sent a result for this call.");
+    RUN_BY_CLIENT.set(runContext, (RUN_BY_CLIENT.get(runContext) ?? new Set<string>()).add(String(read(read(details, "toolCall"), "callId"))));
     return brought.result;
   });
 }

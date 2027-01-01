@@ -98,9 +98,11 @@
  *     verified immaterial — client-initiated echo, no content loss.
  */
 import {
+  AgBlock,
+  sameArguments,
   addressWithoutLogin,
+  publicLink,
   type AgEvent,
-  type AgBlock,
   type AgFinishReason,
   AgMeta,
   AgProviderMeta,
@@ -144,11 +146,12 @@ import {
   checkTargetRevision,
 } from "@silverprotocol/core";
 import { parseVendorJson } from "./vendor-json.js";
-import { warningsOn, warningText, withWarning } from "./warnings.js";
+import { hidesArguments, warningsOn, warningText, withWarning } from "./warnings.js";
 import { BUILTIN_NAMES, toolOfRequest } from "./input-tools.js";
-import { ACTIONS, actionOf, askIdFor } from "./ask-id.js";
+import { ACTIONS, actionOf, askIdFor, givenTo } from "./ask-id.js";
 import { ReplacedTexts, withoutCopies } from "./failure-copies.js";
-import { cleanData, cleanTexts, failureTexts } from "./failures.js";
+import { cleanData, cleanPart, cleanTexts, failureTexts } from "./failures.js";
+import { withCleanLink } from "./links.js";
 import { readable } from "./readable.js";
 import { forClient } from "./server-words.js";
 import { RecentMap, RecentSet, rememberNative } from "./remember.js";
@@ -1458,12 +1461,23 @@ export const OPENAI_HOST_DENIED = HOST_DENIED;
 /**
  * The `type` of the report that a run has returned normally: `{type, result?}`, where `result` is
  * `stream.finalOutput`. Push it after `await stream.completed` and before `flush()`. It closes the run's
- * turn as a success, or changes nothing while an approval or a call is open. Never push it for a run that
- * failed or was stopped.
+ * turn as a success, or as paused if only calls that your client runs are left ({@link OPENAI_HOST_CLIENT_CALL}), and changes
+ * nothing while an approval or another call is open. Never push it for a run that failed or was stopped.
  *
  * @beta
  */
 export const OPENAI_HOST_COMPLETE = HOST_COMPLETE;
+
+/**
+ * Names one call, by its id, that your client runs: `{ type: OPENAI_HOST_CLIENT_CALL, toolCallId }`. Push it before the SDK's
+ * request for an approval of that call, for a tool made with {@link clientTool}. Nobody is asked then: the turn closes as paused
+ * and lists the call in `openCalls`, once you have said that the run has returned ({@link OPENAI_HOST_COMPLETE}).
+ *
+ * If not all of the call's arguments can be shown, a person is asked all the same.
+ *
+ * @beta
+ */
+export const OPENAI_HOST_CLIENT_CALL = "__host_client_call__";
 
 /** See {@link OPENAI_HOST_DENIED}.
  * @beta
@@ -1717,6 +1731,9 @@ function toolOutputPartToAgBlock(part: JsonValue): AgBlock | undefined {
   }
 }
 
+/** The blocks of a result that failed, or of a call that did not run: see {@link cleanPart}. */
+const ofFailure = (blocks: readonly AgBlock[]): AgBlock[] => blocks.map((block) => (block.type === "text" && block._meta === undefined ? block : AgBlock.parse(cleanPart(JsonValue.parse(block)))));
+
 /** The SDK's text for a call that the user refused, when the app gave none of its own. */
 const REFUSAL_TEXT = "Tool execution was not approved.";
 
@@ -1887,7 +1904,7 @@ function partAnnotations(part: { readonly [k: string]: unknown } | OpenAIOutputT
   const raw = Array.isArray(top) ? top : Array.isArray(nested) ? nested : undefined;
   if (raw === undefined) return [];
   const parsed = carriedToolConfig(raw);
-  return Array.isArray(parsed) ? parsed : [];
+  return Array.isArray(parsed) ? parsed.map(withCleanLink) : [];
 }
 
 /** The texts of a safety check are OpenAI's: they go out without known forms of keys. */
@@ -1932,10 +1949,11 @@ const isAddress = (text: string): boolean => {
   }
 };
 
-/** A page that a web search read, as a source of the turn. One whose address has a login is none, and neither is a feed of OpenAI's: it has no address. */
+/** A page that a web search read, as a source of the turn, by its address without a login. A feed of OpenAI's has no address, and is none. */
 function searchedPage(part: JsonValue): { sourceId: string; source: { url: string } } | undefined {
   if (!isJsonObject(part) || typeof part.url !== "string" || !/^https?:\/\//i.test(part.url) || !isAddress(part.url)) return undefined;
-  return addressWithoutLogin(part.url) === part.url ? { sourceId: part.url, source: { url: part.url } } : undefined;
+  const url = publicLink(part.url);
+  return isAddress(url) && addressWithoutLogin(url) === url ? { sourceId: url, source: { url } } : undefined;
 }
 
 /**
@@ -2354,6 +2372,13 @@ export interface OpenaiNormalizerOptions extends CarryOptions, ToolViewOptions, 
   spares?: number;
 }
 
+/** Eight hex characters for a call's id (FNV-1a). The run's stem keeps runs apart; this keeps two runs apart that an app gave one `invokeId`. */
+function shortMark(callId: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < callId.length; i++) hash = Math.imul(hash ^ callId.charCodeAt(i), 0x01000193) >>> 0;
+  return hash.toString(16).padStart(8, "0");
+}
+
 /** 64 random bits as 16 hex chars: the default per-invoke id stem. */
 function mintInvokeNonce(): string {
   const bytes = new Uint8Array(8);
@@ -2530,17 +2555,39 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   let replyId: unknown;
   const refusedCalls = new Set<string>(); // reported by the host, until their result comes
   let hostAsks: AgPausedAsk[] = [];
+  /** The calls that the app has named, each by its id, as run by its client ({@link OPENAI_HOST_CLIENT_CALL}). A second call
+   *  that the provider gives the same id has another one here, so the name is not for it. */
+  const clientCalls = new Set<string>();
+  /** Those of them that the SDK has stopped for: nobody is asked, and the client's result ends them. */
+  const leftToClient = new Set<string>();
+  /** What the card of a call was made of, by the call's id, until the call has its result: until then the SDK can ask about it. */
+  const shown = new Map<string, unknown>();
+  /** The calls that the SDK asks about with other arguments than their card has. */
+  const askedOtherwise = new Set<string>();
   const warnings = new Map<string, unknown>(); // by the id of a call: what OpenAI warned of
   /** Whichever item of a call has the warning, the call and each question about it get it, the newest one if there are
    *  several. A question that went out before has it in the turn's close. */
   function noteWarning(callId: string, rawItem: unknown): void {
     const found = warningsOn(rawItem);
-    if (found === undefined) return;
-    const before = warningText(warnings.get(callId));
-    warnings.set(callId, found);
+    if (found !== undefined) changeWarning(callId, () => warnings.set(callId, found));
+  }
+  /** What a yes lets run has to stand on the card. Where the SDK's request has something else, the question says so. */
+  function compareWithCard(callId: string, rawItem: unknown): void {
+    if (shown.has(callId) && !sameArguments(givenTo(rawItem), shown.get(callId))) changeWarning(callId, () => askedOtherwise.add(callId));
+  }
+  function changeWarning(callId: string, change: () => void): void {
+    const before = warningFor(callId);
+    change();
     // The app's own words stay, and an older warning after them goes.
     const own = (message: string | undefined): string | undefined => (before !== undefined && message?.endsWith(before) === true ? message.slice(0, -before.length).trimEnd() : message);
-    hostAsks = hostAsks.map((ask) => (ask.toolCallId === callId ? { ...ask, ...withWarning(own(ask.message), warningText(found)) } : ask));
+    hostAsks = hostAsks.map((ask) => (ask.toolCallId === callId ? { ...ask, ...withWarning(own(ask.message), warningFor(callId)) } : ask));
+  }
+  function warningFor(callId: string): string | undefined {
+    const isClients = clientCalls.has(callId);
+    const own = warningText(warnings.get(callId), isClients);
+    if (!askedOtherwise.has(callId)) return own;
+    const other = warningText(hidesArguments, isClients);
+    return own === undefined || own === other ? other : `${own}\n${other}`;
   }
   // Both by the ask id, with the number of the turn: a question that still waits can be reported again in the next one.
   // The handoff round release (§8.0 item 14): function calls
@@ -2772,6 +2819,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   let seenBuiltinItemIds = new RecentSet<string>();
   // Approval requests an `mcp_approval_response` has closed in this invoke.
   const answeredRequests = new Set<string>(); // ids of calls: kept until the run ends
+  const listedRequests = new RecentSet<string>(); // approval requests that a reply's end has listed
 
   /** List round `tid`'s built-in calls (those whose run-item has not landed). */
   /** List round `tid`'s built-in calls whose run-item has not landed. When
@@ -2783,6 +2831,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     for (const item of items) {
       if (seenBuiltinItemIds.has(item.id)) continue;
       ids.push(item.id);
+      if (item.type === "mcp_approval_request") listedRequests.add(item.id);
       builtinTurnByItemId.set(item.id, tid);
     }
     if (ids.length === 0) return ids;
@@ -2833,11 +2882,13 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
 
   /** At a new `response.created`: every round still waiting on listed calls
    *  whose run-item never streamed stops waiting on them, and is released if
-   *  no pending result keeps it open. */
-  function releaseListedAtNextResponse(): void {
-    seenBuiltinItemIds = new RecentSet<string>();
+   *  no pending result keeps it open. `isReport`: the app says that the run has returned. The SDK streams each approval
+   *  request before it returns, so one that has not come yet shows that the report is too early, and is waited for. */
+  function releaseListedAtNextResponse(isReport = false): void {
+    if (!isReport) seenBuiltinItemIds = new RecentSet<string>();
     for (const [tid, listed] of [...listedBuiltinsByTurn]) {
-      listed.clear();
+      for (const id of [...listed]) if (!isReport || !listedRequests.has(id)) listed.delete(id);
+      if (listed.size > 0) continue;
       listedBuiltinsByTurn.delete(tid);
       maybeReleaseRound(tid);
     }
@@ -2938,7 +2989,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         const askId = askedApprovals.get(callId);
         if (askId === undefined) continue;
         // What the app has asked itself stays as it asked it: its kind, its words and its form.
-        asks.push(hostAsks.find((ask) => ask.askId === askId) ?? { askId, kind: "approval", toolCallId: callId, ...withWarning(undefined, warningText(warnings.get(callId))) });
+        asks.push(hostAsks.find((ask) => ask.askId === askId) ?? { askId, kind: "approval", toolCallId: callId, ...withWarning(undefined, warningFor(callId)) });
       }
     }
     return [...asks, ...hostAsks.filter(({ askId }) => !asks.some((ask) => ask.askId === askId))];
@@ -2956,18 +3007,20 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   }
 
   /** The same, but the close of the cut or blocked reply is given back and the turn stays open for it. */
-  function releaseReplies(): TurnDoneFields | undefined {
+  function releaseReplies(forClient?: { asks: AgPausedAsk[]; openCalls: { toolCallId: string }[] }): TurnDoneFields | undefined {
     for (const open of openHandoffs.splice(0).reverse()) a.emit({ type: "turn.abort", turnId: open.turnId, reason: "stream-truncated" });
-    const asks = openAsks();
+    const asks = forClient?.asks ?? openAsks();
+    const openCalls = forClient?.openCalls ?? [];
     const failed = sealReplies();
     hostAsks = [];
-    if (asks.length === 0 && failed === undefined) return undefined;
+    const isPaused = asks.length > 0 || forClient !== undefined;
+    if (!isPaused && failed === undefined) return undefined;
     if (turnId !== undefined) closeResponse();
-    if (asks.length === 0) return failed;
+    if (!isPaused) return failed;
     // A turn that waits is not one that has finished: only a reason other than a normal end stays.
     const { finishReason: last, finishReasonRaw: raw, ...rest } = a.lastDone ?? {};
     const isNormal = last === undefined || last === "stop" || last === "tool_call" || (last === "unknown" && raw === undefined);
-    a.closeRun({ ...rest, outcome: { type: "paused", asks }, ...(isNormal ? { finishReason: "paused" } : { finishReason: last, ...(raw !== undefined ? { finishReasonRaw: raw } : {}) }) });
+    a.closeRun({ ...rest, outcome: { type: "paused", asks, ...(openCalls.length > 0 ? { openCalls } : {}) }, ...(isNormal ? { finishReason: "paused" } : { finishReason: last, ...(raw !== undefined ? { finishReasonRaw: raw } : {}) }) });
     return undefined;
   }
 
@@ -2983,6 +3036,23 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     stashedCloseByTurn.clear();
     listedBuiltinsByTurn.clear();
     return failed;
+  }
+
+  /** The calls of the run that wait for the client's result, without those that a question names. */
+  function callsLeft(asks: readonly AgPausedAsk[]): { toolCallId: string }[] {
+    const all = [...stashedCloseByTurn.keys()].flatMap((tid) => [...(pendingToolsByTurn.get(tid) ?? [])]);
+    return all.filter((id) => leftToClient.has(id) && !asks.some((ask) => ask.toolCallId === id)).map((toolCallId) => ({ toolCallId }));
+  }
+
+  /** The run has returned and waits for its client alone, or for a person too. Whether that closed the turn. */
+  function closeForClient(): boolean {
+    const asks = openAsks();
+    const openCalls = callsLeft(asks);
+    if (openCalls.length === 0) return false;
+    const pending = [...stashedCloseByTurn.keys()].flatMap((tid) => [...(pendingToolsByTurn.get(tid) ?? [])]);
+    if (openHandoffs.length > 0 || msgId !== undefined || pending.some((id) => !leftToClient.has(id) && !askedApprovals.has(id))) return false;
+    releaseReplies({ asks, openCalls });
+    return true;
   }
 
   /** Whether the host has said that it refused this call ({@link OPENAI_HOST_DENIED}). A call that ran was not. */
@@ -3015,8 +3085,10 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     const parsed = AgPausedAsk.safeParse(event.ask);
     if (!parsed.success) return notAsked("malformed");
     const own = publicAsk(parsed.data);
-    const ask: AgPausedAsk = own.toolCallId === undefined ? own : { ...own, ...withWarning(own.message, warningText(warnings.get(own.toolCallId))) };
+    const ask: AgPausedAsk = own.toolCallId === undefined ? own : { ...own, ...withWarning(own.message, warningFor(own.toolCallId)) };
     const isOver = ask.toolCallId !== undefined && hasLanded(ask.toolCallId);
+    // The SDK's own request for a call that is the client's: `openAsks()` of the converter has it too.
+    if (ask.kind === "approval" && ask.toolCallId !== undefined && leftToClient.has(ask.toolCallId)) return;
     // An app that makes the id by hand, as earlier versions told it: the stream has asked for this call under its full id.
     const isShown = ask.toolCallId !== undefined && ask.askId === `approval_${ask.toolCallId}` && askedApprovals.has(ask.toolCallId);
     if (askIds.has(ask.askId) || isShown || isOver || stopped || a.hasFailed) return notAsked("unplaced");
@@ -3109,7 +3181,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
    * resumed stream's LEADING event (the live approval-resume capture,
    * 2026-09-24: after `RunState.fromString` + approve/reject, the approved or
    * rejected call's `tool_output` arrives before any `response.created`). Open a
-   * turn for it — `turn_resume_<stem>_<callId>`: the stem is the invoke's own, so two resumed invokes of
+   * turn for it — `turn_<stem>_c<mark of callId>`: the stem is the invoke's own, so two resumed invokes of
    * one conversation have their own, and it is never a leg-1 `turn_resp_*` id (INV-XINV) — and land the result as its OWN role:"tool"
    * message (`messageId: "<turnId>:<callId>:result"`). The resumed model response then
    * opens its assistant message in this same turn (`ensureResponseOpen`) and its
@@ -3118,7 +3190,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
    */
   function openTurnForLeadingResult(callId: string): { turnId: string; messageId: string } | undefined {
     if (turnId === undefined) {
-      const opened = `turn_resume_${invokeStem}_${callId}`;
+      const opened = `turn_${invokeStem}_c${shortMark(callId)}`;
       turnId = opened;
       lastTopLevelTurnId = opened;
       a.openTurn(opened, threadId);
@@ -3433,6 +3505,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           unread("member", "malformed", "arguments", rawArguments);
         }
         a.toolArgsAssembled(callIdDone, input);
+        shown.set(callIdDone, input);
         instanceArgBuffers.delete(ev.item_id);
         return;
       }
@@ -3853,7 +3926,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
             // `shadowed` per the M49 anti-clobber).
             const anchor = turnId ?? lastTopLevelTurnId;
             a.emitExt("openai", "late-message", {
-              text: part.text,
+              text: part.text === refused ? publicErrorText(part.text) : part.text,
               ...(anchor !== undefined ? { forTurnId: anchor } : {}),
               // phase (0.14.0) has no streamed text.end to ride on this path —
               // it joins the same lossless carry as the text itself.
@@ -4212,6 +4285,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     if (usedCallIds.has(fields.toolCallId)) usedCallIds.set(fields.toolCallId, true);
     else landedBuiltins.add(fields.toolCallId);
     hostAsks = hostAsks.filter(({ toolCallId }) => toolCallId !== fields.toolCallId);
+    shown.delete(fields.toolCallId);
     a.toolDone(fields);
   }
 
@@ -4368,8 +4442,10 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
    * since none of these record types has the `.type === "text"` discriminant
    * `toolOutputToAgBlocks` checks for).
    */
-  /** The texts of a function's result: one that the SDK marks as cut short loses known forms of keys. */
-  const wordsOf = (status: string | undefined): ((text: string) => string) => (status === "incomplete" ? publicErrorText : failures.functionText);
+  /** The texts of a function's result. One that the SDK marks as cut short loses known forms of keys, and so does one of a call that
+   *  did not run: that is the reason of a refusal, the app's or an input guardrail's. */
+  const wordsOf = (status: string | undefined, hasRun: boolean): ((text: string) => string) =>
+    status === "incomplete" ? publicErrorText : hasRun ? failures.functionText : (text) => publicErrorText(failures.functionText(text));
 
   function driveBuiltinToolOutput(
     rawItem:
@@ -4422,6 +4498,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       // bytes"), so the header is split off. A value with no `data:` header
       // lands verbatim as image/png.
       const outputPd = rawItem.output?.providerData;
+      const message: JsonValue | undefined = typeof outputPd?.message === "string" ? publicErrorText(outputPd.message) : outputPd?.message;
       const data: unknown = rawItem.output?.data;
       const screenshot: AgBlock[] = typeof data === "string" ? [{ type: "image", source: screenshotSource(data) }] : [];
       // A refused action (a declined approval, or an `onSafetyCheck` that
@@ -4431,9 +4508,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       // SDK's message as a text block before the image block. Every other
       // computer result closes `ok`.
       if (outputPd?.approvalStatus === "rejected") {
-        const message = outputPd.message;
-        if (typeof message === "string") refusalWords = message;
-        const said = serverSays(message);
+        if (typeof outputPd.message === "string") refusalWords = outputPd.message;
+        const said = serverSays(outputPd.message);
         content = said !== undefined ? [{ type: "text", text: said }] : typeof message === "string" && message.length > 0 ? [{ type: "text", text: message }, ...screenshot] : screenshot;
         outcome = said !== undefined ? "error" : "denied";
       } else {
@@ -4447,7 +4523,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       providerMetadata = openaiProviderMeta({
         executionStatus,
         approvalStatus: serverSays(outputPd?.message) !== undefined ? undefined : outputPd?.approvalStatus,
-        message: serverSays(outputPd?.message) !== undefined ? undefined : outputPd?.message,
+        message: serverSays(outputPd?.message) !== undefined ? undefined : message,
         acknowledgedSafetyChecks: rawItem.providerData?.acknowledgedSafetyChecks === undefined ? undefined : withCleanMessages(onlyKnown("acknowledgedSafetyChecks", carriedToolConfig(rawItem.providerData.acknowledgedSafetyChecks))),
       });
     } else if (rawItem.type === "program_output") {
@@ -4465,7 +4541,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     const doneTurnId = resolvePendingTurnId(toolCallId);
     land({
       toolCallId,
-      content,
+      content: outcome === "ok" ? content : ofFailure(content),
       outcome,
       // A denied close carries no isError (§6 Pattern 4).
       ...(outcome === "denied" ? {} : { isError: outcome === "error" }),
@@ -4625,7 +4701,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     const reason: unknown = rawItem.providerData?.reason;
     const said = forClient(reason);
     const meta = openaiProviderMeta({
-      reason: said === undefined && typeof reason === "string" && reason.length > 0 ? reason : undefined,
+      reason: said === undefined && typeof reason === "string" && reason.length > 0 ? publicErrorText(reason) : undefined,
       caller: callerOf(rawItem.caller),
     });
     const doneTurnId = resolvePendingTurnId(requestId);
@@ -4665,7 +4741,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     const action = pd?.action;
     if (isJsonObject(action)) {
       // `fromEntries` defines each member; an assignment could set the copy's prototype.
-      return onlyKnown("web_search_action", carriedToolConfig(Object.fromEntries(Object.entries(action).filter(([k]) => k !== "sources" && k !== "__proto__"))));
+      return onlyKnown("web_search_action", carriedToolConfig(withCleanLink(Object.fromEntries(Object.entries(action).filter(([k]) => k !== "sources" && k !== "__proto__")))));
     }
     if (rawItem.name === "file_search_call" && pd?.queries !== undefined) return JsonValue.parse({ queries: pd.queries });
     if (rawItem.name === "code_interpreter_call" && (pd?.code !== undefined || pd?.container_id !== undefined)) {
@@ -4677,12 +4753,33 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     return {};
   }
 
+  /** What a program gave: a text that it printed (of one that failed without known forms of keys), or a picture. Nothing for an
+   *  empty text, and for an output that can't be read, which a notice names. */
+  function programOutput(output: JsonValue, hasFailed: boolean): AgBlock | undefined {
+    const read = isJsonObject(output) ? onlyKnown("code_interpreter_outputs", [output]) : undefined;
+    const known = Array.isArray(read) ? read[0] : undefined;
+    if (!isJsonObject(known)) {
+      unread("part", "malformed", undefined, output);
+      return undefined;
+    }
+    const { type, logs, url, ...more } = known; // more: what the app asked for with `carryOriginal`
+    const unused = type === "logs" ? { url } : type === "image" ? { logs } : {};
+    for (const [name, value] of Object.entries(unused)) if (value !== undefined) unread("member", "unplaced", name, value);
+    const beside = Object.keys(more).length > 0 ? { _meta: AgMeta.parse({ "openai/output": more }) } : {};
+    if (type === "logs" && typeof logs === "string") return logs !== "" ? { type: "text", text: hasFailed ? publicErrorText(logs) : logs, ...beside } : undefined;
+    const source = type === "image" && typeof url === "string" && /^(?:https?|data):/i.test(url) ? mediaSource(/^data:/i.test(url) ? url : publicLink(url)) : undefined; // a client opens it
+    if (source !== undefined) return { type: "image", source, ...beside };
+    const isNamed = isJsonObject(output) && ((type === undefined && output.type !== undefined) || (url === undefined && output.url !== undefined));
+    if (!isNamed) unread("part", type === "logs" || type === "image" || type === undefined ? "malformed" : "unknown", type, output);
+    return undefined;
+  }
+
   /**
    * A hosted call's result: its `output` (an image_generation result, which
    * is base64 image data, as a file block; any other as text), a
-   * web_search's `sources`, an mcp_list_tools listing, a file_search's
-   * `results` and a code_interpreter's `outputs` as data blocks, and its
-   * outcome. The outcome is "error" when the native status is `failed` or
+   * web_search's `sources`, an mcp_list_tools listing and a file_search's
+   * `results` as data blocks, a code_interpreter's `outputs` as text and image
+   * blocks, and its outcome. The outcome is "error" when the native status is `failed` or
    * `incomplete`, as a shell, program or function result's `incomplete` is
    * (and an apply-patch result's `failed`); for an mcp_call, whose top-level
    * status the converter always sets to "completed", the status in
@@ -4722,8 +4819,9 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     }
     const action = pd?.action;
     if (isJsonObject(action) && Array.isArray(action.sources)) {
-      content.push({ type: "data", name: "web_search_sources", data: onlyKnown("web_search_sources", JsonValue.parse(action.sources)) });
-      nameSources(action.sources.flatMap((part) => searchedPage(part) ?? []));
+      const sources = action.sources.map((part) => (hasFailed ? cleanPart(withCleanLink(part)) : withCleanLink(part)));
+      content.push({ type: "data", name: "web_search_sources", data: onlyKnown("web_search_sources", sources) });
+      nameSources((hasFailed ? sources : action.sources).flatMap((part) => searchedPage(part) ?? []));
     }
     const tools = pd?.tools;
     if (carry.carryToolList && rawItem.name === "mcp_list_tools" && Array.isArray(tools)) {
@@ -4733,12 +4831,11 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     // What a web search found, if the app asked the API for it: only the sources have a place here.
     if (rawItem.name === "web_search_call" && results !== undefined && results !== null) unread("member", "unknown", "results", results);
     if (rawItem.name === "file_search_call" && Array.isArray(results)) {
-      content.push({ type: "data", name: "file_search_results", data: onlyKnown("file_search_results", JsonValue.parse(results)) });
+      content.push({ type: "data", name: "file_search_results", data: onlyKnown("file_search_results", results.map(withCleanLink)) });
     }
     const outputs = pd?.outputs;
     if (rawItem.name === "code_interpreter_call" && Array.isArray(outputs)) {
-      const known = onlyKnown("code_interpreter_outputs", JsonValue.parse(outputs));
-      content.push({ type: "data", name: "code_interpreter_outputs", data: hasFailed ? failures.failedPrint(known) : known });
+      content.push(...outputs.flatMap((output) => programOutput(output, hasFailed) ?? []));
     }
     const { text: errorText, code: errorCode, object: errorObject } = failures.hostedError(error);
     // An image_generation result's own fields (revised prompt, size, quality,
@@ -4746,7 +4843,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     const image = rawItem.name === "image_generation_call" ? pd : undefined;
     const imageField = (k: string): JsonValue | undefined => {
       const v = image?.[k];
-      return v === null ? undefined : v;
+      return v === null || v === undefined ? undefined : hasFailed ? cleanPart(v) : v;
     };
     const providerMetadata = openaiProviderMeta({
       status: typeof status === "string" && status.length > 0 && status !== "completed" ? status : undefined,
@@ -4762,7 +4859,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     const meta = providerMetadata !== undefined ? { providerMetadata } : {};
     if (hasFailed) {
       return {
-        content,
+        content: ofFailure(content),
         outcome: "error",
         isError: true,
         ...(errorText !== undefined ? { errorText } : {}),
@@ -4938,6 +5035,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           : rawItem.type === "hosted_tool_call" ? hostedInput(rawItem) : {};
     a.toolArgsDelta(toolCallId, JSON.stringify(input));
     a.toolArgsAssembled(toolCallId, input);
+    shown.set(toolCallId, givenTo(rawItem));
     if (rawItem.type === "hosted_tool_call" && mcpKind === "mcp_approval_request") {
       // Not resolved: the request stays a pending call of its round until its
       // answer closes it; with no answer, the round flushes paused naming its
@@ -5173,7 +5271,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     const usage = hostErrorUsage(event.usage);
     a.closeHostError({
       // The app's own text: it always goes out.
-      message: publicErrorText(event.message),
+      message: said.clean(event.message),
       code: publicErrorCode(event.code),
       ...(usage !== undefined ? { usage } : {}),
     }, held ?? refusal);
@@ -5306,7 +5404,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
               toolCallId: rawItem.callId,
               forTurnId: releasedFrom,
               reason: droppedCalls.has(rawItem.callId) ? "result-after-release" : "result-after-turn",
-              result: onlyKnown("function_call_result", failures.lateResult(carriedToolConfig(rawItem))),
+              result: onlyKnown("function_call_result", failures.lateResult(carriedToolConfig(rawItem), event.item.executionStatus !== undefined)),
             });
             return;
           }
@@ -5318,17 +5416,18 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           // `customDataExtractor`, and nothing else counts (SPEC §8.0 item 41).
           const custom: unknown = event.item.customData;
           const saidFailed = isJsonObject(custom) && custom.isError === true;
-          const { content: said, unmapped } = toolOutputToAgBlocks(rawItem.output, saidFailed ? publicErrorText : wordsOf(rawItem.status), saidFailed || rawItem.status === "incomplete" ? newKindOfFailed : newKind);
+          const hasRun = event.item.executionStatus !== undefined;
+          const { content: said, unmapped } = toolOutputToAgBlocks(rawItem.output, saidFailed ? publicErrorText : wordsOf(rawItem.status, hasRun), saidFailed || rawItem.status === "incomplete" ? newKindOfFailed : newKind);
           const [only, ...others] = said;
           const refused = hostRefused(rawItem.callId, event.item.executionStatus) || (rawItem.status === "completed" && others.length === 0 && unmapped.length === 0 && only?.type === "text" && wasRefused(event.item.executionStatus, only.text));
           // A call that may have run before the server stopped (`answers()` of the input converter).
           const words = event.item.executionStatus === undefined && others.length === 0 && only?.type === "text" ? forClient(only.text) : undefined;
-          // A client reads the sentence that all packages share, not the one for the model.
-          const content: AgBlock[] = words !== undefined ? [{ type: "text", text: words }] : said;
           const failed = words !== undefined || rawItem.status === "incomplete" || saidFailed;
           const outcome: ToolOutcome = refused ? "denied" : failed ? "error" : "ok";
-          // A failure's data goes out like its text: without known forms of keys.
-          const clean = failed && words === undefined;
+          // All that it has goes out like its text: without known forms of keys.
+          const clean = (failed || !hasRun) && words === undefined;
+          // A client reads the sentence that all packages share, not the one for the model.
+          const content: AgBlock[] = words !== undefined ? [{ type: "text", text: words }] : clean ? ofFailure(said) : said;
           const data = extractStructuredContent(event.item.output, event.item.customData);
           const structuredContent = clean && data !== undefined ? cleanData(data) : data;
           // workspace#21: `customData._meta` → block `_meta`; with `_meta.ui` the
@@ -5410,7 +5509,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
             ...(doneMeta !== undefined ? { providerMetadata: doneMeta } : {}),
             ...(doneTurnId !== undefined ? { turnId: doneTurnId } : (unmatchedResultOwner(rawItem.callId) ?? {})),
           });
-          carryUnmappedParts(rawItem.callId, unmapped);
+          carryUnmappedParts(rawItem.callId, clean ? unmapped.map((part) => cleanPart(part)) : unmapped);
           drainPendingTool(rawItem.callId, doneTurnId);
           // The failed transfer releases its round as handoff_occurred does
           // (§8.0 item 14's second trigger): the round's function calls with no
@@ -5493,7 +5592,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           // invoke streams step items without the raw model stream
           // (resumeAcceptedModelResponse), so the transfer can be the first thing
           // seen. Open the resumed invoke's own turn here, the same
-          // `turn_resume_<stem>_<callId>` its transfer result would otherwise open at
+          // `turn_<stem>_c<mark of callId>` its transfer result would otherwise open at
           // handoff_occurred, so the bracket's parent is a real turn carrying the
           // host thread (SPEC §1.2: a nested turn's parentTurnId points at the
           // enclosing turn; Partition root: nested turns included). The label is
@@ -5540,7 +5639,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           // pending handoffs): that leading result opens its resume turn FIRST,
           // so the `handoff` event below lands in the same turn as the result.
           const result = item.rawItem;
-          const { content, unmapped } = toolOutputToAgBlocks(result.output, wordsOf(result.status), result.status === "incomplete" ? newKindOfFailed : newKind);
+          const { content: gave, unmapped } = toolOutputToAgBlocks(result.output, wordsOf(result.status, true), result.status === "incomplete" ? newKindOfFailed : newKind);
+          const content = result.status === "incomplete" ? ofFailure(gave) : gave;
           const doneTurnId = resolvePendingTurnId(result.callId);
           const leading = doneTurnId === undefined ? openTurnForLeadingResult(result.callId) : undefined;
           const owner = doneTurnId !== undefined ? { turnId: doneTurnId } : (leading ?? unmatchedResultOwner(result.callId) ?? {});
@@ -5566,7 +5666,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
             isError: result.status === "incomplete",
             ...owner,
           });
-          carryUnmappedParts(result.callId, unmapped);
+          carryUnmappedParts(result.callId, result.status === "incomplete" ? unmapped.map((part) => cleanPart(part)) : unmapped);
           drainPendingTool(result.callId, doneTurnId);
           releaseDroppedCalls(doneTurnId, "no-run-item-at-handoff");
           return;
@@ -5599,6 +5699,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
             return;
           }
           noteWarning(gatedId, item);
+          compareWithCard(gatedId, item);
           // One that the app has reported already, under an id that it made by hand, stays as it is.
           // The converter knows a call by the provider's id only.
           const nativeCallId = nativeCallIds.get(gatedId) ?? gatedId;
@@ -5613,12 +5714,16 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           askedFor.set(place, wants);
           const asked = toolOfRequest(item);
           if (asked !== undefined) askedTools.set(gatedId, asked);
+          const waits = [...pendingToolsByTurn.values()].some((calls) => calls.has(gatedId));
+          // The app's client runs this call, and has all of it: it waits for the client's result, and nobody is asked.
+          // A call that this run hasn't shown stays a question: no turn of it could name the call.
+          const isClients = item.type === "function_call" && clientCalls.has(gatedId);
+          if (isClients && waits && warningFor(gatedId) === undefined && !askIds.has(askId)) return void leftToClient.add(gatedId);
           askedApprovals.set(gatedId, askId);
           if (askIds.has(askId)) return; // the same request again
           askIds.add(askId);
           // Who is asked reads OpenAI's warning in the question itself.
-          const said = withWarning(undefined, warningText(warnings.get(gatedId)));
-          const waits = [...pendingToolsByTurn.values()].some((calls) => calls.has(gatedId));
+          const said = withWarning(undefined, warningFor(gatedId));
           // A request whose call the stream never showed: no round waits for it, so the run's turn does.
           if (!waits) {
             if (a.openRun === undefined) a.openTurn(`turn_${invokeStem}_${++turnCounter}`, threadId);
@@ -6044,9 +6149,10 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   /** The app says that the run has returned. A call or a question that is still open says otherwise. */
   function completeRun(result: JsonValue | undefined): void {
     // No more run items come: a listed built-in call that has streamed none is waited for no longer.
-    releaseListedAtNextResponse();
+    releaseListedAtNextResponse(true);
     // Said too early: the word counts as soon as nothing is open any more.
     returned = { result };
+    if (closeForClient()) return void (returned = undefined);
     if (stashedCloseByTurn.size > 0 || openHandoffs.length > 0 || hostAsks.length > 0 || msgId !== undefined) return;
     returned = undefined;
     if (turnId !== undefined) closeResponse(); // a turn that only a result has opened
@@ -6056,6 +6162,16 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   /** Everything a flush closes, and nothing it would not. */
   function closeAll(): AgEvent[] {
     isOwnTurn = false;
+    if (returned !== undefined) {
+      // The app said that the run has returned, and nothing more comes. A request that a reply listed and the stream never
+      // brought (the app can keep an event back) leaves a notice, and the app's word stands.
+      for (const listed of listedBuiltinsByTurn.values()) {
+        for (const id of listed) if (listedRequests.has(id)) unread("event", "other", "mcp_approval_request", { type: "mcp_approval_request", id });
+      }
+      const { result } = returned;
+      releaseListedAtNextResponse();
+      completeRun(result);
+    }
     releaseAll(); // never as a success (INV-FLUSH)
     // Then close any dangling open response (a stream that ended before
     // response.completed): its message ends here and the engine's flush
@@ -6083,6 +6199,14 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       }
       // A report without the members that nobody defined, and without one that core couldn't read (it is `undefined` there).
       const pushed: JsonValue = report !== undefined ? JsonValue.parse(Object.fromEntries(Object.entries(report).filter(([, value]) => value !== undefined))) : native;
+      if (isJsonObject(native) && native.type === OPENAI_HOST_CLIENT_CALL) {
+        const id = native.toolCallId;
+        if (typeof id !== "string" || id === "") a.emit({ type: "error", message: NORMALIZER_ERROR_MESSAGE, code: "malformed_host_report" });
+        // Too late: somebody was asked already, or the call has its result.
+        else if (stopped || askedApprovals.has(id) || hasLanded(id)) notAsked("unplaced", OPENAI_HOST_CLIENT_CALL);
+        else clientCalls.add(id);
+        return a.drain();
+      }
       // The call's result, in the stream, says by itself that nobody knows whether it ran.
       if (report?.type === "__host_started__") return [];
       // A question that the SDK shows ends with its call's result; one that only the app has reported, with the app's word.
@@ -6177,5 +6301,6 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
 
 export * from "./input.js";
 export { clientTool, editable, type OpenaiFunctionTool } from "./input-tools.js";
+export { markFailures, markServerFailures } from "./mark-failures.js";
 export { OPENAI_CARRIED, OPENAI_NOT_CARRIED } from "./unread.js";
 export { PACKAGE } from "./version.js";

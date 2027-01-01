@@ -20,6 +20,13 @@
       "export declare const OPENAI_HOST_ASK = \"__host_ask__\";"
     ]
   },
+  "OPENAI_HOST_CLIENT_CALL": {
+    "module": "index",
+    "tag": "beta",
+    "decl": [
+      "export declare const OPENAI_HOST_CLIENT_CALL = \"__host_client_call__\";"
+    ]
+  },
   "OPENAI_HOST_COMPLETE": {
     "module": "index",
     "tag": "beta",
@@ -412,7 +419,7 @@
     "module": "input-tools",
     "tag": "beta",
     "decl": [
-      "export declare function clientTool<Tool extends OpenaiFunctionTool>(tool: Tool): Tool;"
+      "export declare function clientTool<Tool extends OpenaiFunctionTool>(tool: Tool, options?: {\n    readonly asksPerson?: boolean;\n}): Tool;"
     ]
   },
   "createOpenaiInput": {
@@ -441,6 +448,20 @@
     "tag": "public",
     "decl": [
       "export declare function mapFinishReason(reason: string | undefined | null): AgFinishReason;"
+    ]
+  },
+  "markFailures": {
+    "module": "mark-failures",
+    "tag": "beta",
+    "decl": [
+      "export declare function markFailures<Make extends (...args: never[]) => unknown>(make: Make): Make;"
+    ]
+  },
+  "markServerFailures": {
+    "module": "mark-failures",
+    "tag": "beta",
+    "decl": [
+      "export declare function markServerFailures<Server extends object>(server: Server): Server;"
     ]
   }
 }

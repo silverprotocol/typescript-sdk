@@ -21,10 +21,10 @@ const completed = end("response.completed", {});
 const failed = (error: Json): Json => end("response.failed", { error });
 const added = (id: string, name: string): Json => raw({ type: "response.output_item.added", item: { type: "function_call", id: `fc_${id}`, call_id: id, name, arguments: "" } });
 const args = (id: string): Json => raw({ type: "response.function_call_arguments.done", item_id: `fc_${id}`, arguments: "{}" });
-const answered = (output: JsonValue, callId = "c1"): Json => item("tool_output", { type: "function_call_result", callId, name: "look_up", status: "completed", output });
 const hosted = (name: string, error: JsonValue): Json[] => [created, completed, item("tool_called", { type: "hosted_tool_call", id: "h1", name, status: "completed", providerData: { type: name, error } })];
 /** The SDK marks a call that ran. A refused one has no mark. */
 const RAN: Json = { executionStatus: "executed" };
+const answered = (output: JsonValue, callId = "c1", mark: Json = RAN): Json => item("tool_output", { type: "function_call_result", callId, name: "look_up", status: "completed", output }, mark);
 const shell = (entries: Json[], mark: Json = RAN): Json[] => [created, completed, item("tool_output", { type: "shell_call_output", callId: "c1", output: entries }, mark)];
 const entry = (stdout: string, stderr: string, exitCode: number | null): Json => ({ stdout, stderr, outcome: { type: "exit", exitCode } });
 const patch = (status: string, output: string, mark: Json = RAN): Json[] => [created, completed, item("tool_output", { type: "apply_patch_call_output", callId: "c1", status, output }, mark)];
@@ -130,6 +130,33 @@ describe("what always goes out, without known forms of keys", () => {
         expect(one(run(patch("failed", said, {}), carryErrorText).events, "tool.done")).toMatchObject({ outcome, content: [{ type: "text", text: seen }] });
       }
     }
+  });
+
+  it("why any other call was refused, without known forms of keys and with every other word", () => {
+    const call = [created, added("c1", "look_up"), args("c1"), completed];
+    const computer = (message: string): Json => item("tool_output", { type: "computer_call_result", callId: "c1", output: { type: "computer_screenshot", data: "data:image/png;base64,AA==", providerData: { approvalStatus: "rejected", message } } });
+    const repeated = (text: string): Json => item("message_output_created", { type: "message", role: "assistant", status: "completed", content: [{ type: "output_text", text }] });
+    const no = (reason: string): Json => item("tool_called", { type: "hosted_tool_call", name: "mcp_approval_response", status: "completed", providerData: { type: "mcp_approval_response", approval_request_id: "q1", approve: false, reason } });
+    for (const [said, seen] of [["Tool execution was not approved.", "Tool execution was not approved."], ["Please ask me first: error 5, token 7 ", "Please ask me first: error 5, token 7 "], [REASON, CLEAN]] as const) {
+      for (const carryErrorText of [false, true]) {
+        for (const output of [said, { type: "text", text: said }, [{ type: "input_text", text: said }]]) {
+          const { events, all } = run([...call, answered(output, "c1", {})], carryErrorText);
+          expect(one(events, "tool.done")).toMatchObject({ content: [{ type: "text", text: seen }] });
+          if (said !== seen) expect(all).not.toContain(said);
+        }
+        const refused = run([created, completed, computer(said), repeated(said)], carryErrorText).events;
+        expect(one(refused, "tool.done")).toMatchObject({ outcome: "denied", content: [{ type: "text", text: seen }, { type: "image" }], providerMetadata: { message: seen } });
+        expect(one(refused, "ext.openai.late-message")).toMatchObject({ text: seen });
+        expect(one(run([no(said)], carryErrorText).events, "tool.done")).toMatchObject({ outcome: "denied", providerMetadata: { reason: seen } });
+      }
+    }
+  });
+
+  it("the data beside a refusal's reason loses them too, and a call that ran keeps its answer", () => {
+    const call = [created, added("c1", "look_up"), args("c1"), completed];
+    const result = (mark: Json): AgEvent[] => plain([...call, item("tool_output", { type: "function_call_result", callId: "c1", name: "look_up", status: "completed", output: REASON }, { ...mark, customData: { structuredContent: { why: REASON } } })]);
+    expect(one(result({}), "tool.done")).toMatchObject({ content: [{ type: "text", text: CLEAN }], structuredContent: { why: CLEAN } });
+    expect(one(result(RAN), "tool.done")).toMatchObject({ content: [{ type: "text", text: REASON }], structuredContent: { why: REASON } });
   });
 
   it("a call that was cancelled beside one that threw: its own fixed word, and nothing of what the other threw", () => {
@@ -277,6 +304,10 @@ describe("a failure inside an original that the app asked for", () => {
     expect(dropped(SDK_SAID, true)).toContain(CLEAN);
     // The same sentence as a text part, and in a list beside an ordinary part.
     for (const output of [{ type: "text", text: SDK_SAID }, [{ type: "input_text", text: "ok 1" }, { type: "input_text", text: SDK_SAID }]]) expect(dropped(output, false)).toContain(TOOL_FAILED);
+    // The reason why a call did not run: no known form of a key, and every other word.
+    const late = (mark: Json): unknown => plain([...natives, answered(REASON, "c1", mark)]).filter((e) => e.type === "ext.openai.dropped-call").at(-1);
+    expect(late({})).toMatchObject({ result: { output: CLEAN } });
+    expect(late(RAN)).toMatchObject({ result: { output: REASON } });
   });
 
   it("the notice beside an error stays with it", () => {
@@ -397,7 +428,7 @@ describe("what a hosted call that failed gave back", () => {
           const { events } = run(natives, carry);
           expect(one(events, "tool.done")).toMatchObject({ outcome: "error", isError: true });
           expect(JSON.stringify(content(events))).toMatch(/line 1\\ndb7 said no: .*\[removed\]/);
-          expect(content(events)).toMatchObject([{ data: [{ type: "logs" }, { type: "image", url: "https://x.example/plot.png" }] }]);
+          expect(content(events)).toMatchObject([{ type: "text" }, { type: "image", source: { url: "https://x.example/plot.png" } }]);
         }
       }
     });
@@ -413,7 +444,7 @@ describe("what a hosted call that failed gave back", () => {
 
   it("nothing given back stays nothing", () => {
     expect(content(run(call("mcp_call", "failed", "")).events)).toEqual([]);
-    expect(content(run(call("code_interpreter_call", "failed", undefined, printed(""))).events)).toMatchObject([{ data: [{ logs: "" }, {}] }]);
+    expect(content(run(call("code_interpreter_call", "failed", undefined, printed(""))).events)).toMatchObject([{ type: "image" }]);
     expect(content(run(call("code_interpreter_call", "failed", undefined, { outputs: null })).events)).toEqual([]);
   });
 
@@ -428,14 +459,14 @@ describe("what a hosted call that failed gave back", () => {
       for (const secret of SECRETS) {
         const text = `the page says: ${secret}\n`;
         expect(content(plain(call("mcp_call", status, text)))).toEqual([{ type: "text", text }]);
-        expect(content(plain(call("code_interpreter_call", status, undefined, printed(text))))).toEqual([{ type: "data", name: "code_interpreter_outputs", data: [{ type: "logs", logs: text }, { type: "image", url: "https://x.example/plot.png" }] }]);
+        expect(content(plain(call("code_interpreter_call", status, undefined, printed(text))))).toEqual([{ type: "text", text }, { type: "image", source: { type: "url", url: "https://x.example/plot.png" } }]);
       }
     }
   });
 });
 
 describe("a result that is marked as cut short, or of which one command failed", () => {
-  const cutFunction = (output: JsonValue, status = "incomplete"): Json[] => [created, added("c1", "look_up"), args("c1"), completed, item("tool_output", { type: "function_call_result", callId: "c1", name: "look_up", status, output })];
+  const cutFunction = (output: JsonValue, status = "incomplete"): Json[] => [created, added("c1", "look_up"), args("c1"), completed, item("tool_output", { type: "function_call_result", callId: "c1", name: "look_up", status, output }, RAN)];
   const cutProgram = (output: string, status = "incomplete"): Json[] => [created, completed, item("tool_output", { type: "program_output", callId: "c1", status, output })];
 
   it("a function's text and a program's print lose known forms of keys", () => {

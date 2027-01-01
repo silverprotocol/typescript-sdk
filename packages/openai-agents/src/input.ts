@@ -12,6 +12,7 @@ import {
   type AgInputLeftOut,
   type AgInputPath,
   type AgInputRefused,
+  AgHitlAnswer,
   AgInputRefusedError,
   type AgInputSupport,
   type AgInputToolResult,
@@ -175,6 +176,8 @@ const fits = (check: (input: unknown) => unknown, input: unknown): boolean => {
   }
 };
 
+const NO_SOUND = "Sound and film are not handed on.";
+
 /** The user's messages, with what was refused and left out. Only what a person wrote or attached goes
  *  in: never an id, a role or metadata of the sender's. */
 function readMessages(messages: unknown, setup: OpenaiInputSetup, at: AgInputPath): { native: OpenaiUserMessage[]; refused: AgInputRefused[]; notApplied: AgInputLeftOut[] } {
@@ -195,11 +198,12 @@ function readMessages(messages: unknown, setup: OpenaiInputSetup, at: AgInputPat
         content.push({ type: "input_text", text: block.text });
         return;
       }
+      if (block.type === "audio") return leaveOut(NO_SOUND);
       if (block.type !== "image" && block.type !== "file" && block.type !== "document") return leaveOut("A user's message can't have this kind of block.");
       const { source } = block;
       if (source.type !== "base64" && !fits((one) => setup.allowSource?.(one as typeof source), source)) return leaveOut("The app does not allow this link or file id.");
       const media = source.mediaType ?? "";
-      if (/^(audio|video)\//.test(media)) return leaveOut("Sound and film are not handed on.");
+      if (/^(audio|video)\//.test(media)) return leaveOut(NO_SOUND);
       if (block.type === "image" || media.startsWith("image/")) {
         content.push({ type: "input_image", image: source.type === "base64" ? base64Url(source) : source.type === "url" ? source.url : { id: source.fileId } });
         return;
@@ -258,7 +262,7 @@ function readRequests(pause: Pick<OpenaiPause, "getInterruptions">): Request[] {
     for (let n = 2; keys.has(key); n++) key = `${newAskId ?? toolCallId}#${n}`;
     keys.add(key);
     const args = member(item.rawItem, "arguments");
-    const ask: AgPausedAsk = { askId: newAskId ?? (toolCallId === "" ? "approval_" : askIdFor(toolCallId, item.rawItem, replyOf(pause, item.rawItem))), kind: "approval", toolCallId, ...withWarning(newAskId !== undefined ? wordsAgain(toolNameOf(item)) : undefined, warningText(warningsOn(item.rawItem))) };
+    const ask: AgPausedAsk = { askId: newAskId ?? (toolCallId === "" ? "approval_" : askIdFor(toolCallId, item.rawItem, replyOf(pause, item.rawItem))), kind: "approval", toolCallId, ...withWarning(newAskId !== undefined ? wordsAgain(toolNameOf(item)) : undefined, warningText(warningsOn(item.rawItem), kindOf(item)?.of === "client")) };
     const toolCall = callOf(item.rawItem);
     return [{
       item,
@@ -331,6 +335,58 @@ function ofThisPause(given: readonly AgGiven[], inputIds: readonly string[] | un
   });
 }
 
+const NO_PLACE_ON_A_YES = "The SDK has no place for a reason on a yes.";
+const UNKNOWN = "This version does not know the member.";
+
+/**
+ * A client's `reply` to a call of a tool that asks the person (`clientTool()` with `asksPerson`) is the result of that call. Gives
+ * the same inputs with such an answer among the `results`, and `back`, which tells the place in what was given. Any other answer
+ * stays, a yes without a reply too.
+ */
+function repliesAsResults(given: readonly AgGiven[], requests: readonly Request[]): { given: readonly AgGiven[]; back: (path: AgInputPath) => AgInputPath; leftOut: readonly AgInputLeftOut[] } {
+  const moved = new Map<string, AgInputPath>();
+  const leftOut: AgInputLeftOut[] = [];
+  const callOf = (raw: unknown): string | undefined => {
+    const read = AgHitlAnswer.safeParse(raw);
+    if (!read.success || read.data.status !== "resolved" || read.data.reply === undefined || read.data.grantModeId !== undefined) return undefined;
+    const [named, ...others] = requests.filter(({ open }) => open.ask.askId === read.data.askId);
+    const kind = kindOf(named?.item);
+    return others.length === 0 && kind?.of === "client" && kind.asksPerson ? named?.toolCallId : undefined;
+  };
+  if (!Array.isArray(given)) return { given, back: (path) => path, leftOut };
+  const all = (given as readonly AgGiven[]).map((input, g): AgGiven => {
+    const answers: unknown = member(input, "answers");
+    const results: unknown = member(input, "results") ?? [];
+    if (!Array.isArray(answers) || !Array.isArray(results)) return input;
+    const stay: AgHitlAnswer[] = [];
+    const more: AgInputToolResult[] = [];
+    (answers as readonly AgHitlAnswer[]).forEach((answer, i) => {
+      const toolCallId = callOf(answer);
+      const to = toolCallId === undefined ? ["answers", stay.length] : ["results", results.length + more.length];
+      moved.set(JSON.stringify([g, ...to]), [g, "answers", i]);
+      if (toolCallId === undefined) stay.push(answer);
+      else {
+        for (const [name, value] of Object.entries(answer)) {
+          const reason = name === "reason" ? NO_PLACE_ON_A_YES : Object.hasOwn(AgHitlAnswer.shape, name) ? undefined : UNKNOWN;
+          if (value !== undefined && reason !== undefined) leftOut.push({ path: [g, "answers", i, name], reason });
+        }
+        more.push({ toolCallId, outcome: "ok", content: [{ type: "text", text: typeof answer.reply === "string" ? answer.reply : JSON.stringify(answer.reply) }] });
+      }
+    });
+    return more.length === 0 ? input : { ...input, answers: stay, results: [...(results as readonly AgInputToolResult[]), ...more] };
+  });
+  return {
+    given: all,
+    leftOut,
+    back: (path) => {
+      const from = moved.get(JSON.stringify(path.slice(0, 3)));
+      if (from === undefined) return path;
+      const rest = path.slice(3);
+      return [...from, ...(path[1] === "results" && rest[0] === "toolCallId" ? ["askId", ...rest.slice(1)] : path[1] === "results" ? [] : rest)];
+    },
+  };
+}
+
 /** `said`: the message is the call's result, not the reason of a no. */
 type Decision = { yes: true } | { yes: false; message?: string; said?: true };
 
@@ -340,7 +396,8 @@ function readGiven(pause: OpenaiPause, all: readonly AgGiven[], host: OpenaiHost
   const toolOf = (one: AgPendingAsk) => toolOfRequest(requests.find(({ open }) => open.key === one.key)?.item.rawItem);
   const others: AgInputRefused[] = [];
   const inputIds = savedInputIds(host);
-  const given = ofThisPause(all, inputIds, others);
+  const replies = repliesAsResults(ofThisPause(all, inputIds, others), requests);
+  const { given } = replies;
   const set = checkAnswerSet(requests.map(({ open }) => open), given, host, usesModes ? { toolOf } : undefined);
   const refused = [...others, ...set.refused];
   const notApplied = [...set.notApplied];
@@ -417,7 +474,7 @@ function readGiven(pause: OpenaiPause, all: readonly AgGiven[], host: OpenaiHost
       }
       brought.set(request.toolCallId, { original: request.arguments, input: request.arguments });
     }
-    leftOut("reason", "The SDK has no place for a reason on a yes.");
+    leftOut("reason", NO_PLACE_ON_A_YES);
     decisions.set(request, { yes: true });
   }
   for (const g of inputsWithYes) refused.push({ path: [g, "forInputId"], code: "not-open", reason: NO_INPUT_IDS });
@@ -433,7 +490,8 @@ function readGiven(pause: OpenaiPause, all: readonly AgGiven[], host: OpenaiHost
   });
   // An app may hand this list to a client, so the call and its arguments stand only in `openAsks()`, under the same key.
   const missing = [...set.missing, ...unnamed].map(({ toolCall: _, ...open }): AgPendingAsk => open);
-  return { decisions, brought, refused, notApplied, messages, missing, granted: set.granted };
+  const asGiven = <One extends { readonly path: AgInputPath }>(one: One): One => ({ ...one, path: replies.back(one.path) });
+  return { decisions, brought, refused: refused.map(asGiven), notApplied: [...notApplied.map(asGiven), ...replies.leftOut], messages, missing, granted: set.granted };
 }
 
 /** What a client gets when it is asked again. What is to be said of the earlier question goes here too. */
@@ -551,7 +609,7 @@ export function createOpenaiInput(setup: OpenaiInputSetup = {}): OpenaiInput {
         else if (choice !== undefined) set({ toolChoice: choice });
         else if (known !== undefined) {
           set({ reasoning: { effort: known } });
-          for (const [more, wish] of Object.entries(value ?? {})) if (wish !== undefined && more !== "mode" && (more !== "effort" || isOff)) leaveOut(more === "effort" ? "Thinking is turned off." : "The SDK has no such setting.", name, more);
+          for (const [more, wish] of Object.entries(value ?? {})) if (wish !== undefined && more !== "mode" && (more !== "effort" || isOff)) leaveOut(more === "effort" ? "Thinking is turned off." : more === "summary" ? "AgJSON has no such setting." : "The SDK has no such setting.", name, more);
         }
       }
       return { native, notApplied, report: [] };

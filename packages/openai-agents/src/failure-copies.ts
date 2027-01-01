@@ -3,6 +3,7 @@
  * them doesn't go out either in what this package passes on without reading it: in the same event, or in a later one of the run.
  */
 import { type AgEvent, type JsonValue, publicErrorText, REQUEST_FAILED, TOOL_FAILED } from "@silverprotocol/core";
+import { cleanOnce } from "./clean-once.js";
 
 type Json = { readonly [k: string]: JsonValue };
 const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -18,6 +19,8 @@ const THROWN = /\. (?:Error: (?:([A-Za-z]*Error): )?)([^]+)$/;
 
 /** The texts in whose place a fixed one went out. */
 export class ReplacedTexts {
+  /** A text without known forms of keys. Every event of a run asks here, and a long text is cleaned once. */
+  readonly clean = cleanOnce(publicErrorText);
   readonly #known = new Set<string>();
   #size = 0;
   get size(): number {
@@ -28,7 +31,7 @@ export class ReplacedTexts {
   }
   /** Keeps `text`, and as it is without known forms of keys: what is passed on can have lost them before. */
   add(text: string): void {
-    for (const one of [text, publicErrorText(text)]) this.#keep(one);
+    for (const one of [text, this.clean(text)]) this.#keep(one);
   }
   /** The same for a sentence of the SDK's, with what the tool threw in it. */
   addSentence(text: string): void {

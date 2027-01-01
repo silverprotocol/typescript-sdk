@@ -215,15 +215,19 @@
     {
       "id": "carried-code-outputs",
       "native": "code_interpreter_call",
-      "member": "outputs",
+      "member": "outputs[].logs",
       "in": [
         "tool.done",
-        "content[].data"
-      ],
-      "members": [
-        "[].type",
-        "[].logs",
-        "[].url"
+        "content[].text"
+      ]
+    },
+    {
+      "id": "carried-code-pictures",
+      "native": "code_interpreter_call",
+      "member": "outputs[].url",
+      "in": [
+        "tool.done",
+        "content[].source.url"
       ]
     },
     {
@@ -345,7 +349,7 @@
         ]
       ],
       "author": "app",
-      "note": "The reason of a no, unless it's a sentence of this package's converter."
+      "note": "The reason of a no, unless it's a sentence of this package's converter. Known forms of keys are taken out."
     },
     {
       "id": "carried-mcp-answer-reason",
@@ -356,7 +360,7 @@
         "providerMetadata.reason"
       ],
       "author": "app",
-      "note": "The reason of a no, unless it's a sentence of this package's converter."
+      "note": "The reason of a no, unless it's a sentence of this package's converter. Known forms of keys are taken out."
     },
     {
       "id": "carried-mcp-approved-by",
@@ -933,22 +937,22 @@
     {
       "id": "out-audio-delta",
       "native": "response.audio.delta",
-      "why": "Sound and its transcript have no place in AgJSON. Nothing says that they are missing."
+      "why": "This package doesn't pass on sound or its transcript. Nothing says that they are missing."
     },
     {
       "id": "out-audio-done",
       "native": "response.audio.done",
-      "why": "Sound and its transcript have no place in AgJSON. Nothing says that they are missing."
+      "why": "This package doesn't pass on sound or its transcript. Nothing says that they are missing."
     },
     {
       "id": "out-audio-transcript-delta",
       "native": "response.audio.transcript.delta",
-      "why": "Sound and its transcript have no place in AgJSON. Nothing says that they are missing."
+      "why": "This package doesn't pass on sound or its transcript. Nothing says that they are missing."
     },
     {
       "id": "out-audio-transcript-done",
       "native": "response.audio.transcript.done",
-      "why": "Sound and its transcript have no place in AgJSON. Nothing says that they are missing."
+      "why": "This package doesn't pass on sound or its transcript. Nothing says that they are missing."
     },
     {
       "id": "out-ai-sdk-stream-start",
@@ -1882,7 +1886,7 @@
     },
     {
       "item": "§13.21",
-      "what": "Known forms of keys, tokens and passwords in what OpenAI, the SDK or a failed tool wrote. Not in the ids by which calls, messages and questions find each other, nor in a message's `phase`, which OpenAI needs back as it was"
+      "what": "Known forms of keys, tokens and passwords in what OpenAI, the SDK or a failed tool wrote, and in the reason for a refused call. Not in the ids by which calls, messages and questions find each other, nor in a message's `phase`, which OpenAI needs back as it was"
     },
     {
       "item": "§13.21",
@@ -2031,7 +2035,7 @@
       "places": [
         [
           "tool.done",
-          "content[].data[].logs"
+          "content[].text"
         ]
       ],
       "byDefault": "tool's words",
@@ -2224,8 +2228,8 @@
         "tool.done",
         "content"
       ],
-      "why": "What a tool of your app returns, also as its failure, is the tool's answer. The SDK doesn't mark it, so it goes out as it is, and known forms of keys are not taken out. This holds for your own tools and for those of a server in `mcpServers`, not for hosted servers and OpenAI's own tools.",
-      "do": "Word that text for your clients in your tool or its `errorFunction`. For a tool of your MCP server, your `customDataExtractor` can say `isError: true`: then known forms of keys are taken out."
+      "why": "What a tool of your app returns, also as its failure, is the tool's answer. The message of a tool's output guardrail looks the same. The SDK doesn't mark it, so it goes out as it is, and known forms of keys are not taken out. This holds for your own tools and for those of a server in `mcpServers`, not for hosted servers and OpenAI's own tools.",
+      "do": "Make your tools with `markFailures()` and wrap your MCP servers with `markServerFailures()`: then a failed one says so, and known forms of keys are taken out. Else word that text for your clients in your tool or its `errorFunction`."
     }
   ],
   "underReview": []

@@ -948,11 +948,70 @@
                     "logs": {
                       "$plant": "text"
                     }
-                  },
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "reaches": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ]
+    }
+  ],
+  "carried-code-pictures": [
+    {
+      "natives": [
+        {
+          "type": "raw_model_stream_event",
+          "data": {
+            "type": "model",
+            "event": {
+              "type": "response.created",
+              "response": {
+                "id": "r"
+              }
+            }
+          }
+        },
+        {
+          "type": "raw_model_stream_event",
+          "data": {
+            "type": "model",
+            "event": {
+              "type": "response.completed",
+              "response": {
+                "id": "r",
+                "status": "completed",
+                "output": []
+              }
+            }
+          }
+        },
+        {
+          "type": "run_item_stream_event",
+          "name": "tool_called",
+          "item": {
+            "type": "an_item",
+            "rawItem": {
+              "type": "hosted_tool_call",
+              "id": "h",
+              "name": "code_interpreter_call",
+              "status": "completed",
+              "providerData": {
+                "type": "code_interpreter_call",
+                "id": "h",
+                "code": "c",
+                "outputs": [
                   {
                     "type": "image",
                     "url": {
-                      "$plant": "text"
+                      "$plant": "text",
+                      "$before": "https://a.example/"
                     }
                   }
                 ]
@@ -964,7 +1023,7 @@
       "reaches": [
         [
           "tool.done",
-          "content[].data"
+          "content[].source.url"
         ]
       ]
     }
@@ -9478,7 +9537,7 @@
       "reaches": [
         [
           "tool.done",
-          "content[].data[].logs"
+          "content[].text"
         ]
       ]
     }

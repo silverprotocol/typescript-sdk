@@ -1,5 +1,588 @@
 [
   {
+    "withheld": "A known key, such as an API key, goes out in no words of a question any more, its `message`, its `reason` and what its choices say: `[removed]` stands for it, so a person sees that something stood there. Other words stay letter for letter, also a signed link to a stored file.",
+    "first": {
+      "1.0": "1.0.0-rc.37"
+    },
+    "notice": "SP-2027-01-01-7",
+    "usage": "No count changes.",
+    "stored": "a question that you stored keeps its words. Clean them with `publicAskText()` of `@silverprotocol/core` before you show them again."
+  },
+  {
+    "withheld": "A question for an approval that says that not all details of its call can be shown has no `grantModes`, also with the option of that name: it takes a plain yes or a no.",
+    "first": {
+      "1.0": "1.0.0-rc.37"
+    },
+    "notice": "SP-2026-12-30-4",
+    "usage": "No count changes.",
+    "stored": "a question that you stored with modes keeps them, and a yes to it names one. To have it without them, end the pause with a stop and let it come again."
+  },
+  {
+    "withheld": "A question for an approval says in its `message` that not all details of the call can be shown, if the SDK asks with other arguments than the card of the call has.",
+    "first": {
+      "1.0": "1.0.0-rc.37",
+      "0.12": "0.12.39"
+    },
+    "notice": "SP-2027-01-01-3",
+    "usage": "No count changes.",
+    "stored": "a stored question doesn't say it. Before you pass on a yes to one, compare the arguments of the SDK's own request with the card's."
+  },
+  {
+    "withheld": "A user name, a password and known forms of keys in the address of a page or a file that OpenAI names: of a citation and a page that a web search opened, and on the 1.0 line also of a source, a page that a search read, a file that it found and a picture that a program made. Also in a title or a file name that is nothing but an address. The rest of the address stays, and so does what signs a link to a stored file.",
+    "first": {
+      "1.0": "1.0.0-rc.37",
+      "0.12": "0.12.39"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-01-4",
+    "usage": "No count changes.",
+    "stored": "such an address can still have them. Search what you stored of citations, sources and searches for them, and change each password and key that clients could read."
+  },
+  {
+    "withheld": "A user name and a password in a link, and known forms of keys, in all that a result has if it failed or the call was refused: its data, its `_meta`, and the addresses and names of its pictures and files. In the data and the `_meta` of a failed one, the 1.0 line has done that since 1.0.0-rc.32. On the 0.12 line, a result counts as failed if the SDK marks it so.",
+    "first": {
+      "1.0": "1.0.0-rc.37",
+      "0.12": "0.12.39"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-01-6",
+    "usage": "No count changes.",
+    "stored": "such data can still have them. Search what you stored of failed and refused calls for them, and change each password and key that clients could read."
+  },
+  {
+    "withheld": "The signature of a signed download link, in all that a result has if it failed or the call was refused: its data, its `_meta`, and the addresses and names of its pictures and files. In the data and the `_meta` of a failed one, the 1.0 line has done that since 1.0.0-rc.32. On the 0.12 line, a result counts as failed if the SDK marks it so. Without it, the link opens nothing.",
+    "first": {
+      "1.0": "1.0.0-rc.37",
+      "0.12": "0.12.39"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-01-5",
+    "usage": "No count changes.",
+    "stored": "such data can still have a whole link, which opens its file until it runs out."
+  },
+  {
+    "withheld": "Known forms of keys in the reason with which a call was refused: a function's, a request's of a hosted MCP server and a computer action's. Also in the message of a tool's input guardrail, and, on the 1.0 line, in a result that your server hands in as `finished`. Before, only the reason for a shell or patch call lost them.",
+    "first": {
+      "1.0": "1.0.0-rc.37",
+      "0.12": "0.12.38"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "GHSA-rfcm-v4qh-r54v",
+    "usage": "No count changes.",
+    "stored": "such a reason can still hold a key. Search what you stored of refused calls for keys and passwords of yours, and make a new one in place of each that clients could read."
+  },
+  {
+    "withheld": "A question about a request of a hosted MCP server says in more cases than before that not all details of the call can be shown.",
+    "first": {
+      "1.0": "1.0.0-rc.37",
+      "0.12": "0.12.35"
+    },
+    "notice": "SP-2026-12-30-4",
+    "usage": "No count changes.",
+    "stored": "a stored question doesn't say it. On the 1.0 line, take the open questions from `openAsks()` again. On both lines, you can look at `rawItem.providerData.arguments` of the SDK's own request before you pass on a yes."
+  },
+  {
+    "withheld": "A question about a request of a hosted MCP server says it, too, when a number with more than 15 digits shows as another number on the card.",
+    "first": {
+      "1.0": "1.0.0-rc.37",
+      "0.12": "0.12.35"
+    },
+    "notice": "SP-2026-12-31-1",
+    "usage": "No count changes.",
+    "stored": "a stored question doesn't say it. On the 1.0 line, take the open questions from `openAsks()` again. On both lines, you can read `rawItem.providerData.arguments` of the SDK's own request, as a text, before you pass on a yes."
+  },
+  {
+    "change": "What a program of the code interpreter gave is in its call's result as blocks that every client knows: a printed text is a `text` block, and a picture an `image` block. Before, one `data` block with the name `code_interpreter_outputs` held OpenAI's own objects. An empty text gives no block.",
+    "first": "1.0.0-rc.37",
+    "options": {},
+    "framework": "made-up events in the form of OpenAI's types, openai 7.82.1",
+    "native": [
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.created",
+            "response": {
+              "id": "resp_1"
+            }
+          }
+        }
+      },
+      {
+        "type": "run_item_stream_event",
+        "name": "tool_called",
+        "item": {
+          "type": "tool_call_item",
+          "rawItem": {
+            "type": "hosted_tool_call",
+            "id": "ci_1",
+            "name": "code_interpreter_call",
+            "status": "completed",
+            "providerData": {
+              "type": "code_interpreter_call",
+              "id": "ci_1",
+              "code": "print(6 * 7)",
+              "container_id": "cntr_1",
+              "outputs": [
+                {
+                  "type": "logs",
+                  "logs": "42\n"
+                },
+                {
+                  "type": "image",
+                  "url": "https://a.example/plot.png"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "tool.done",
+        "turnId": "turn_resp_1",
+        "toolCallId": "ci_1",
+        "content": [
+          {
+            "type": "data",
+            "name": "code_interpreter_outputs",
+            "data": [
+              {
+                "type": "logs",
+                "logs": "42\n"
+              },
+              {
+                "type": "image",
+                "url": "https://a.example/plot.png"
+              }
+            ]
+          }
+        ],
+        "outcome": "ok"
+      }
+    ],
+    "after": [
+      {
+        "type": "tool.done",
+        "turnId": "turn_resp_1",
+        "toolCallId": "ci_1",
+        "content": [
+          {
+            "type": "text",
+            "text": "42\n"
+          },
+          {
+            "type": "image",
+            "source": {
+              "type": "url",
+              "url": "https://a.example/plot.png"
+            }
+          }
+        ],
+        "outcome": "ok"
+      }
+    ],
+    "toldApart": {
+      "says": "earlier, the result's content has a `data` block with the name `code_interpreter_outputs`",
+      "at": [
+        "tool.done",
+        "content"
+      ]
+    },
+    "earlierValueWith": "none"
+  },
+  {
+    "change": "If your server says that the run has returned while the reply's request of a hosted MCP server is still to come, the request and its answer stay in the reply's turn. Before, that turn closed at the report, they got a turn of their own, and a client could stop updating.",
+    "first": "1.0.0-rc.37",
+    "options": {
+      "hostCompletion": true
+    },
+    "framework": "made-up events in the form of @openai/agents 0.21.0 to 0.25.0, and at each place of four runs that were made with the SDK",
+    "native": [
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.created",
+            "response": {
+              "id": "resp_1"
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.completed",
+            "response": {
+              "id": "resp_1",
+              "status": "completed",
+              "output": [
+                {
+                  "type": "mcp_approval_request",
+                  "id": "mcpr_1",
+                  "server_label": "shop",
+                  "name": "pay",
+                  "arguments": "{}"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "type": "__host_complete__"
+      },
+      {
+        "type": "run_item_stream_event",
+        "name": "tool_called",
+        "item": {
+          "type": "tool_call_item",
+          "rawItem": {
+            "type": "hosted_tool_call",
+            "id": "mcpr_1",
+            "name": "mcp_approval_request",
+            "status": "completed",
+            "providerData": {
+              "type": "mcp_approval_request",
+              "id": "mcpr_1",
+              "server_label": "shop",
+              "name": "pay",
+              "arguments": "{}"
+            }
+          }
+        }
+      },
+      {
+        "type": "run_item_stream_event",
+        "name": "tool_called",
+        "item": {
+          "type": "tool_call_item",
+          "rawItem": {
+            "type": "hosted_tool_call",
+            "name": "mcp_approval_response",
+            "status": "completed",
+            "providerData": {
+              "type": "mcp_approval_response",
+              "approval_request_id": "mcpr_1",
+              "approve": true
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.created",
+            "response": {
+              "id": "resp_2"
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.output_text.delta",
+            "item_id": "msg_1",
+            "output_index": 0,
+            "content_index": 0,
+            "delta": "Paid."
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.completed",
+            "response": {
+              "id": "resp_2",
+              "status": "completed",
+              "output": [
+                {
+                  "type": "message",
+                  "id": "msg_1",
+                  "role": "assistant",
+                  "content": [
+                    {
+                      "type": "output_text",
+                      "text": "Paid."
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "tool.start",
+        "turnId": "turn_resume_i_mcpr_1",
+        "toolCallId": "mcpr_1",
+        "name": "pay",
+        "serverName": "shop",
+        "itemId": "mcpr_1",
+        "providerMetadata": {
+          "type": "mcp_approval_request"
+        },
+        "providerExecuted": true,
+        "messageId": "mcpr_1:call"
+      },
+      {
+        "type": "tool.done",
+        "turnId": "turn_resume_i_mcpr_1",
+        "toolCallId": "mcpr_1",
+        "content": [],
+        "outcome": "ok"
+      }
+    ],
+    "after": [
+      {
+        "type": "tool.start",
+        "turnId": "turn_resp_1",
+        "toolCallId": "mcpr_1",
+        "name": "pay",
+        "serverName": "shop",
+        "itemId": "mcpr_1",
+        "providerMetadata": {
+          "type": "mcp_approval_request"
+        },
+        "providerExecuted": true,
+        "messageId": "msg_turn_resp_1"
+      },
+      {
+        "type": "tool.done",
+        "turnId": "turn_resp_1",
+        "toolCallId": "mcpr_1",
+        "content": [],
+        "outcome": "ok"
+      }
+    ],
+    "toldApart": {
+      "says": "earlier, the request's `tool.start` is in a turn whose id begins with `turn_resume_`, and an earlier stream like this can't be read to its end",
+      "at": [
+        "tool.start",
+        "turnId"
+      ]
+    },
+    "earlierValueWith": "none"
+  },
+  {
+    "change": "The turn of a resumed run that begins with a result has a shorter id: `turn_<run>_c` and 8 characters. From 1.0.0-rc.33 to 1.0.0-rc.36 it was `turn_resume_<run>_<call id>`, and before that `turn_resume_<call id>`. The ids of its messages change with it, as they contain the turn's. Don't read a call's id out of a turn's or a message's id: it is in `toolCallId`, as before.",
+    "first": "1.0.0-rc.37",
+    "options": {},
+    "framework": "@openai/agents 0.21.0 to 0.25.0",
+    "native": [
+      {
+        "type": "run_item_stream_event",
+        "name": "tool_output",
+        "item": {
+          "type": "tool_call_output_item",
+          "rawItem": {
+            "type": "function_call_result",
+            "callId": "call_1",
+            "name": "pay",
+            "status": "completed",
+            "output": "Paid."
+          },
+          "output": "Paid."
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.created",
+            "response": {
+              "id": "resp_2"
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.output_text.delta",
+            "item_id": "msg_1",
+            "output_index": 0,
+            "content_index": 0,
+            "delta": "Done."
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.completed",
+            "response": {
+              "id": "resp_2",
+              "status": "completed",
+              "output": [
+                {
+                  "type": "message",
+                  "id": "msg_1",
+                  "role": "assistant",
+                  "content": [
+                    {
+                      "type": "output_text",
+                      "text": "Done."
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "turn.start",
+        "turnId": "turn_resume_i_call_1",
+        "threadId": "openai"
+      },
+      {
+        "type": "tool.done",
+        "turnId": "turn_resume_i_call_1",
+        "toolCallId": "call_1",
+        "content": [
+          {
+            "type": "text",
+            "text": "Paid."
+          }
+        ],
+        "outcome": "ok",
+        "isError": false,
+        "messageId": "turn_resume_i_call_1:call_1:result"
+      },
+      {
+        "type": "message.start",
+        "id": "msg_turn_resume_i_call_1",
+        "turnId": "turn_resume_i_call_1",
+        "threadId": "openai",
+        "role": "assistant"
+      },
+      {
+        "type": "text.start",
+        "id": "msg_1",
+        "messageId": "msg_turn_resume_i_call_1",
+        "turnId": "turn_resume_i_call_1",
+        "role": "assistant"
+      },
+      {
+        "type": "text.delta",
+        "id": "msg_1",
+        "messageId": "msg_turn_resume_i_call_1",
+        "delta": "Done.",
+        "turnId": "turn_resume_i_call_1"
+      },
+      {
+        "type": "text.end",
+        "id": "msg_1",
+        "messageId": "msg_turn_resume_i_call_1",
+        "turnId": "turn_resume_i_call_1"
+      },
+      {
+        "type": "message.end",
+        "id": "msg_turn_resume_i_call_1"
+      },
+      {
+        "type": "turn.done",
+        "turnId": "turn_resume_i_call_1",
+        "outcome": {
+          "type": "success"
+        },
+        "finishReason": "stop"
+      }
+    ],
+    "after": [
+      {
+        "type": "turn.start",
+        "turnId": "turn_i_ca6591209",
+        "threadId": "openai"
+      },
+      {
+        "type": "tool.done",
+        "turnId": "turn_i_ca6591209",
+        "toolCallId": "call_1",
+        "content": [
+          {
+            "type": "text",
+            "text": "Paid."
+          }
+        ],
+        "outcome": "ok",
+        "isError": false,
+        "messageId": "turn_i_ca6591209:call_1:result"
+      },
+      {
+        "type": "message.start",
+        "id": "msg_turn_i_ca6591209",
+        "turnId": "turn_i_ca6591209",
+        "threadId": "openai",
+        "role": "assistant"
+      },
+      {
+        "type": "text.start",
+        "id": "msg_1",
+        "messageId": "msg_turn_i_ca6591209",
+        "turnId": "turn_i_ca6591209",
+        "role": "assistant"
+      },
+      {
+        "type": "text.delta",
+        "id": "msg_1",
+        "messageId": "msg_turn_i_ca6591209",
+        "delta": "Done.",
+        "turnId": "turn_i_ca6591209"
+      },
+      {
+        "type": "text.end",
+        "id": "msg_1",
+        "messageId": "msg_turn_i_ca6591209",
+        "turnId": "turn_i_ca6591209"
+      },
+      {
+        "type": "message.end",
+        "id": "msg_turn_i_ca6591209"
+      },
+      {
+        "type": "turn.done",
+        "turnId": "turn_i_ca6591209",
+        "outcome": {
+          "type": "success"
+        },
+        "finishReason": "stop"
+      }
+    ],
+    "toldApart": {
+      "says": "earlier, such a turn's id begins with `turn_resume_`. From 1.0.0-rc.33 to 1.0.0-rc.36 the message of the result has the turn's id in front, as now; before that it was the call's id and `:result`",
+      "at": [
+        "turn.start",
+        "turnId"
+      ]
+    },
+    "earlierValueWith": "none"
+  },
+  {
     "change": "The id of a question for an approval says which pause and which action it is for. Before, it was `approval_` and the call's id. A request of a hosted MCP server keeps its id.",
     "first": "1.0.0-rc.33",
     "options": {},
@@ -342,208 +925,6 @@
       "at": [
         "ext.openai.dropped-call",
         "result.output"
-      ]
-    },
-    "earlierValueWith": "none"
-  },
-  {
-    "change": "A resumed run that begins with a tool's result has its own id in its turn's and its messages' ids. Before, these were made from the call's id alone.",
-    "first": "1.0.0-rc.33",
-    "options": {},
-    "framework": "@openai/agents 0.21.0 to 0.25.0",
-    "native": [
-      {
-        "type": "run_item_stream_event",
-        "name": "tool_output",
-        "item": {
-          "type": "tool_call_output_item",
-          "rawItem": {
-            "type": "function_call_result",
-            "callId": "call_1",
-            "name": "pay",
-            "status": "completed",
-            "output": "Paid."
-          },
-          "output": "Paid."
-        }
-      },
-      {
-        "type": "raw_model_stream_event",
-        "data": {
-          "type": "model",
-          "event": {
-            "type": "response.created",
-            "response": {
-              "id": "resp_2"
-            }
-          }
-        }
-      },
-      {
-        "type": "raw_model_stream_event",
-        "data": {
-          "type": "model",
-          "event": {
-            "type": "response.output_text.delta",
-            "item_id": "msg_1",
-            "output_index": 0,
-            "content_index": 0,
-            "delta": "Done."
-          }
-        }
-      },
-      {
-        "type": "raw_model_stream_event",
-        "data": {
-          "type": "model",
-          "event": {
-            "type": "response.completed",
-            "response": {
-              "id": "resp_2",
-              "status": "completed",
-              "output": [
-                {
-                  "type": "message",
-                  "id": "msg_1",
-                  "role": "assistant",
-                  "content": [
-                    {
-                      "type": "output_text",
-                      "text": "Done."
-                    }
-                  ]
-                }
-              ]
-            }
-          }
-        }
-      }
-    ],
-    "before": [
-      {
-        "type": "turn.start",
-        "turnId": "turn_resume_call_1",
-        "threadId": "openai"
-      },
-      {
-        "type": "tool.done",
-        "turnId": "turn_resume_call_1",
-        "toolCallId": "call_1",
-        "content": [
-          {
-            "type": "text",
-            "text": "Paid."
-          }
-        ],
-        "outcome": "ok",
-        "isError": false,
-        "messageId": "call_1:result"
-      },
-      {
-        "type": "message.start",
-        "id": "msg_turn_resume_call_1",
-        "turnId": "turn_resume_call_1",
-        "threadId": "openai",
-        "role": "assistant"
-      },
-      {
-        "type": "text.start",
-        "id": "msg_1",
-        "messageId": "msg_turn_resume_call_1",
-        "turnId": "turn_resume_call_1",
-        "role": "assistant"
-      },
-      {
-        "type": "text.delta",
-        "id": "msg_1",
-        "messageId": "msg_turn_resume_call_1",
-        "delta": "Done.",
-        "turnId": "turn_resume_call_1"
-      },
-      {
-        "type": "text.end",
-        "id": "msg_1",
-        "messageId": "msg_turn_resume_call_1",
-        "turnId": "turn_resume_call_1"
-      },
-      {
-        "type": "message.end",
-        "id": "msg_turn_resume_call_1"
-      },
-      {
-        "type": "turn.done",
-        "turnId": "turn_resume_call_1",
-        "outcome": {
-          "type": "success"
-        },
-        "finishReason": "stop"
-      }
-    ],
-    "after": [
-      {
-        "type": "turn.start",
-        "turnId": "turn_resume_i_call_1",
-        "threadId": "openai"
-      },
-      {
-        "type": "tool.done",
-        "turnId": "turn_resume_i_call_1",
-        "toolCallId": "call_1",
-        "content": [
-          {
-            "type": "text",
-            "text": "Paid."
-          }
-        ],
-        "outcome": "ok",
-        "isError": false,
-        "messageId": "turn_resume_i_call_1:call_1:result"
-      },
-      {
-        "type": "message.start",
-        "id": "msg_turn_resume_i_call_1",
-        "turnId": "turn_resume_i_call_1",
-        "threadId": "openai",
-        "role": "assistant"
-      },
-      {
-        "type": "text.start",
-        "id": "msg_1",
-        "messageId": "msg_turn_resume_i_call_1",
-        "turnId": "turn_resume_i_call_1",
-        "role": "assistant"
-      },
-      {
-        "type": "text.delta",
-        "id": "msg_1",
-        "messageId": "msg_turn_resume_i_call_1",
-        "delta": "Done.",
-        "turnId": "turn_resume_i_call_1"
-      },
-      {
-        "type": "text.end",
-        "id": "msg_1",
-        "messageId": "msg_turn_resume_i_call_1",
-        "turnId": "turn_resume_i_call_1"
-      },
-      {
-        "type": "message.end",
-        "id": "msg_turn_resume_i_call_1"
-      },
-      {
-        "type": "turn.done",
-        "turnId": "turn_resume_i_call_1",
-        "outcome": {
-          "type": "success"
-        },
-        "finishReason": "stop"
-      }
-    ],
-    "toldApart": {
-      "says": "earlier, the message of such a result is the call's id and `:result`, and later the turn's id stands before them",
-      "at": [
-        "tool.done",
-        "messageId"
       ]
     },
     "earlierValueWith": "none"

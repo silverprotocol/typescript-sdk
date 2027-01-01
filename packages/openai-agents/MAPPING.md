@@ -23,7 +23,8 @@ go out.
 | `url_citation` | `ext.openai.late-citations` `annotations[]`. Of its members: `type`, `url`, `title`, `start_index`, `end_index`. Only one that comes after its text has ended. In time, it is a citation of the text. |
 | `web_search_call` `action.sources` | `tool.done` `content[].data`. Of its members: `[].type`, `[].url`, `[].name` |
 | `file_search_call` `results` | `tool.done` `content[].data`. Of its members: `[].file_id`, `[].filename`, `[].score`, `[].text`, `[].attributes`. Only as a plain value: `[].file_id`, `[].filename`, `[].score`, `[].text`. `attributes` go out whole: they are your own, from when you stored the file. |
-| `code_interpreter_call` `outputs` | `tool.done` `content[].data`. Of its members: `[].type`, `[].logs`, `[].url` |
+| `code_interpreter_call` `outputs[].logs` | `tool.done` `content[].text` |
+| `code_interpreter_call` `outputs[].url` | `tool.done` `content[].source.url` |
 | `image_generation_call` `revised_prompt` | `tool.done` `providerMetadata.revised_prompt` |
 | `image_generation_call` `size` | `tool.done` `providerMetadata.size` |
 | `image_generation_call` `quality` | `tool.done` `providerMetadata.quality` |
@@ -33,8 +34,8 @@ go out.
 | `mcp_call` `status` | `tool.done` `providerMetadata.status`. Any but `completed`. |
 | `computer_call` `pending_safety_checks` | `tool.start` `providerMetadata.pendingSafetyChecks`, `hitl.ask` `message`, `turn.done` `outcome.asks[].message`. Of its members: `[].id`, `[].code`, `[].message`. Only as a plain value: `[].id`, `[].code`, `[].message`. The question has the messages, or the codes where there is no message: up to ten, each on one line of up to 500 characters. Known forms of keys are taken out. |
 | `computer_call_result` `output.providerData.approvalStatus` | `tool.done` `providerMetadata.approvalStatus`. Of a refused action. |
-| `computer_call_result` `output.providerData.message` | `tool.done` `providerMetadata.message`, `tool.done` `content[].text`. Your app wrote it, so it goes out whole. The reason of a no, unless it's a sentence of this package's converter. |
-| `mcp_approval_response` `reason` | `tool.done` `providerMetadata.reason`. Your app wrote it, so it goes out whole. The reason of a no, unless it's a sentence of this package's converter. |
+| `computer_call_result` `output.providerData.message` | `tool.done` `providerMetadata.message`, `tool.done` `content[].text`. Your app wrote it, so it goes out whole. The reason of a no, unless it's a sentence of this package's converter. Known forms of keys are taken out. |
+| `mcp_approval_response` `reason` | `tool.done` `providerMetadata.reason`. Your app wrote it, so it goes out whole. The reason of a no, unless it's a sentence of this package's converter. Known forms of keys are taken out. |
 | `mcp_call` `approval_request_id` | `tool.start` `providerMetadata.approval_request_id`, `tool.start` `approvalCallId`. The request that this call was approved with. |
 | `tool_search_output` `toolSearchAgentName` | `tool.done` `providerMetadata.toolSearchAgentName`. The agent whose tools were searched. |
 | `program` `code` | `tool.args.assembled` `input.code`, `tool.args.delta` `delta`. What the model wrote. |
@@ -68,7 +69,7 @@ This package has looked at each of these and leaves it out. No notice tells of i
 | `response.content_part.added`; `response.content_part.done`; `response.reasoning_summary_part.added`; `response.reasoning_summary_part.done`; `response.reasoning_summary_text.done`; `response.reasoning_text.delta`; `response.reasoning_text.done`; `response.code_interpreter_call_code.delta`; `response.code_interpreter_call_code.done`; `response.mcp_call_arguments.delta`; `response.mcp_call_arguments.done`; `response.shell_call_command.added`; `response.shell_call_command.delta`; `response.shell_call_command.done`; `response.shell_call_output_content.delta`; `response.shell_call_output_content.done` | The finished item has it, too. |
 | `response.output_text.annotation.added` | The finished text has it, too. |
 | `response.custom_tool_call_input.delta`; `response.custom_tool_call_input.done` | The finished call is named in a notice; its input is not sent. |
-| `response.audio.delta`; `response.audio.done`; `response.audio.transcript.delta`; `response.audio.transcript.done` | Sound and its transcript have no place in AgJSON. Nothing says that they are missing. |
+| `response.audio.delta`; `response.audio.done`; `response.audio.transcript.delta`; `response.audio.transcript.done` | This package doesn't pass on sound or its transcript. Nothing says that they are missing. |
 | `stream-start`; `response-metadata`; `text-start`; `text-delta`; `text-end`; `reasoning-end`; `reasoning-file`; `tool-input-start`; `tool-input-delta`; `tool-input-end`; `tool-result`; `tool-approval-request`; `file`; `source`; `custom`; `finish`; `raw` | A part of an AI SDK model. What the SDK makes of it comes in the SDK's own events. Only with a model of the AI SDK adapter. |
 | `ChatCompletionChunk` | What the SDK makes of it comes in the SDK's own events. Its reasoning, its finish reason and its model's name are read. |
 | `response.output_text.delta` `logprobs` | Word probabilities. |
@@ -153,7 +154,7 @@ provider's code.
 | What | Rule | Where |
 | --- | --- | --- |
 | A member named `__proto__` | §13.7 | everywhere |
-| Known forms of keys, tokens and passwords in what OpenAI, the SDK or a failed tool wrote. Not in the ids by which calls, messages and questions find each other, nor in a message's `phase`, which OpenAI needs back as it was | §13.21 | everywhere |
+| Known forms of keys, tokens and passwords in what OpenAI, the SDK or a failed tool wrote, and in the reason for a refused call. Not in the ids by which calls, messages and questions find each other, nor in a message's `phase`, which OpenAI needs back as it was | §13.21 | everywhere |
 | A value that its name says to be a credential, in every object that goes out as it came, but not in what your tools and the servers in `mcpServers` returned, unless they failed | §13.21 | everywhere |
 | The settings of an MCP server: its address, its headers and how it is reached | §13.21 | everywhere |
 | A copy of a failure's text that a fixed one stands for, in the same event or a later one of the run: a text that is equal to it and hasn't the form of a code (up to 24 letters, digits, `_` and `-`) | §8.0 item 54 | `tool.done` `_meta`, `tool.done` `providerMetadata`, `ext.openai.unparsed` `native`, `ext.openai.dropped-call` `result.caller`, `ext.openai.late-citations` `annotations[]` |
@@ -171,7 +172,7 @@ What clients read. With `carryErrorText: true` they read the framework's own tex
 | A hosted MCP server gives no list of its tools | `mcp_list_tools` `error` | “The tool call failed. Details are not shown.” | `tool.done` `errorText` |
 | A call to a hosted MCP server is cut short and gives something back: its `status` is `failed` or `incomplete` (read at openai 7.82.1) | `mcp_call` `output` | “The tool call failed. Details are not shown.” | `tool.done` `content[].text` |
 | No picture is made | `image_generation_call` `error.message` | “The tool call failed. Details are not shown.” | `tool.done` `errorText`, `tool.done` `providerMetadata.error.message` |
-| A program that OpenAI runs fails: its `status` is `failed` or `incomplete` (read at openai 7.82.1) | `code_interpreter_call` `outputs[].logs` | the words of the tool or the program, without known forms of keys | `tool.done` `content[].data[].logs` |
+| A program that OpenAI runs fails: its `status` is `failed` or `incomplete` (read at openai 7.82.1) | `code_interpreter_call` `outputs[].logs` | the words of the tool or the program, without known forms of keys | `tool.done` `content[].text` |
 | A tool of yours throws: the text begins with the SDK's sentence for a tool that threw (read at @openai/agents 0.25.0) | `function_call_result` `output.text` | “The tool call failed. Details are not shown.” | `tool.done` `content[].text` |
 | A tool of yours is stopped before its end: its `status` is `incomplete` (read at @openai/agents 0.25.0) | `function_call_result` `output` | the words of the tool or the program, without known forms of keys | `tool.done` `content[].text` |
 | Your app says that a tool of its MCP server failed: your `customDataExtractor` gives `isError: true` (read at @openai/agents 0.25.0) | `function_call_result` `output` | your app's own words | `tool.done` `content[].text` |
@@ -211,7 +212,7 @@ model or a tool can repeat.
 
 | Where | Why | What you can do |
 | --- | --- | --- |
-| `tool.done` `content` | What a tool of your app returns, also as its failure, is the tool's answer. The SDK doesn't mark it, so it goes out as it is, and known forms of keys are not taken out. This holds for your own tools and for those of a server in `mcpServers`, not for hosted servers and OpenAI's own tools. | Word that text for your clients in your tool or its `errorFunction`. For a tool of your MCP server, your `customDataExtractor` can say `isError: true`: then known forms of keys are taken out. |
+| `tool.done` `content` | What a tool of your app returns, also as its failure, is the tool's answer. The message of a tool's output guardrail looks the same. The SDK doesn't mark it, so it goes out as it is, and known forms of keys are not taken out. This holds for your own tools and for those of a server in `mcpServers`, not for hosted servers and OpenAI's own tools. | Make your tools with `markFailures()` and wrap your MCP servers with `markServerFailures()`: then a failed one says so, and known forms of keys are taken out. Else word that text for your clients in your tool or its `errorFunction`. |
 
 ## 7. Members that say what a thing is
 
