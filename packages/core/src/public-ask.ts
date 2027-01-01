@@ -4,6 +4,7 @@
  */
 import { addressWithoutLogin, changeTexts, hasLogin, REMOVED, withoutLogin } from "./address-login.js";
 import type { JsonValue } from "./agjson.js";
+import { asUrl } from "./as-url.js";
 import { toJsonValueSafe } from "./wire.js";
 
 /** What an answer brings back or is found by, and what an event of a question is found by. It stays byte for byte. */
@@ -17,8 +18,8 @@ const WITH_IDS: ReadonlySet<string> = new Set(["choices", "grantModes"]);
 function refused(url: string): { forms: readonly string[]; isAddress: boolean } {
   // A plain word, as `form` or `string`, can be the value of anything, and leads nowhere.
   // One that begins with `//` has only no scheme, and is as easy to know in a text as one that has.
-  if (!URL.canParse(url)) return { forms: /[/\\.:@?#]/.test(url) ? [url, url.trim()] : [], isAddress: /^\s*\/\/[^\s/]/.test(url) };
-  const read = new URL(url);
+  const read = asUrl(url);
+  if (read === undefined) return { forms: /[/\\.:@?#]/.test(url) ? [url, url.trim()] : [], isAddress: /^\s*\/\/[^\s/]/.test(url) };
   if ((read.protocol === "https:" || read.protocol === "http:") && !hasLogin(url.trim())) return { forms: [], isAddress: true };
   return { forms: [...new Set([url, url.trim(), read.href, read.href.replace(/\/$/, "")])].sort((a, b) => b.length - a.length), isAddress: true };
 }
@@ -58,7 +59,7 @@ export function publicAsk<Ask extends object>(ask: Ask): Ask {
   const name = isAddress ? text : withoutLogin;
   const out = Object.entries(read).flatMap(([k, v]): [string, JsonValue][] => {
     if (STAYS.has(k)) return [[k, v]];
-    if (k === "url") return typeof v !== "string" || !URL.canParse(v) || forms.length > 0 ? [] : [[k, v]];
+    if (k === "url") return typeof v !== "string" || asUrl(v) === undefined || forms.length > 0 ? [] : [[k, v]];
     if (k === "authConfig" && typeof v === "object" && v !== null && !Array.isArray(v)) {
       const kept = Object.fromEntries(Object.entries(v).map(([name, x]) => [name, ADDRESSES.has(name) && typeof x === "string" ? addressWithoutLogin(x) : x]));
       return [[k, changeTexts(kept, text, name)]];

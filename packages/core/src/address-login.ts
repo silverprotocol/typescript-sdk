@@ -3,6 +3,7 @@
  * address as a browser does and says whether it has one, so an e-mail address in a sign-in link isn't taken for a login.
  */
 import type { JsonValue } from "./agjson.js";
+import { asUrl, isAddress } from "./as-url.js";
 
 export const REMOVED = "[removed]";
 /** How deep one address may stand in another, and how often it may be escaped. */
@@ -29,7 +30,7 @@ function addressIn(word: string): string | undefined {
 /** Without one, escaped or not, a text holds no login. */
 const hasAt = (text: string): boolean => text.includes("@") || (text.includes("%") && /%(?:25)*40/.test(text));
 /** One without a scheme is read as a part of some page. */
-const parsed = (address: string): URL | undefined => (URL.canParse(address) ? new URL(address) : URL.canParse(address, "https://page.invalid") ? new URL(address, "https://page.invalid") : undefined);
+const parsed = (address: string): URL | undefined => asUrl(address) ?? asUrl(address, "https://page.invalid");
 /** The address read last, while {@link remembering} runs: more than one question is asked about each. */
 let last: { address: string; url: URL | undefined } | undefined;
 function read(address: string): URL | undefined {
@@ -89,7 +90,7 @@ function readsAddress(address: string, inside: number, noText: boolean): boolean
 /** The same for what stands in an address, decoded: another address, or a text with some. */
 const valueHasLogin = (value: string, inside: number, noText: boolean): boolean => once(true, value, inside, noText, readsValue);
 function readsValue(value: string, inside: number, noText: boolean): boolean {
-  if (URL.canParse(value)) return hasLogin(value, inside, noText);
+  if (isAddress(value)) return hasLogin(value, inside, noText);
   const words = value.split(/[\s"'<>]+/);
   if (noText) words.push((ESCAPED_BLANK.test(value) ? decoded(value) : value).replace(/\s+/g, ""));
   return words.some((word) => wordsHaveLogin(word.split(/[&|;,]+/), inside, noText));
@@ -224,16 +225,15 @@ function brokenAt(parts: Parts): { instead: string; end: number; tail: string } 
   let end: number | undefined;
   if (HOST_AND_COLON.test(address)) return undefined;
   if (parts.at(2) === undefined) return undefined;
-  if (!URL.canParse(address)) end = Array.from({ length: BLANKS }, (_, n) => 2 * (n + 1)).find((n) => parts.at(n)?.includes("@"));
+  if (!isAddress(address)) end = Array.from({ length: BLANKS }, (_, n) => 2 * (n + 1)).find((n) => parts.at(n)?.includes("@"));
   else if (goesOn(address, parts.at(2)!)) end = 2;
   if (end === undefined) return undefined;
   const last = parts.at(end)!;
   const quote = endOfValue(last.slice(last.indexOf("@")));
   const tail = quote === -1 ? "" : last.slice(last.indexOf("@") + quote);
   const whole = address + Array.from({ length: end - 1 }, (_, n) => parts.at(n + 1)).join("") + last.slice(0, last.length - tail.length);
-  if (!URL.canParse(whole)) return undefined;
-  const { username, password } = new URL(whole);
-  return username === "" && password === "" ? undefined : { instead: word.slice(0, at - scheme.length) + REMOVED, end, tail };
+  const url = asUrl(whole);
+  return url === undefined || (url.username === "" && url.password === "") ? undefined : { instead: word.slice(0, at - scheme.length) + REMOVED, end, tail };
 }
 
 /**
@@ -245,7 +245,7 @@ function brokenAt(parts: Parts): { instead: string; end: number; tail: string } 
  * @beta
  */
 export const addressWithoutLogin = (address: string): string =>
-  remembering(() => (hasAt(address) && URL.canParse(address) && hasLogin(address, DEPTH, true) ? REMOVED : withoutLogin(address)));
+  remembering(() => (hasAt(address) && isAddress(address) && hasLogin(address, DEPTH, true) ? REMOVED : withoutLogin(address)));
 
 /** Whether the blanks and line breaks in a text that `URL` reads as one address stand in its login. If not, it's a text that begins
  *  with an address: `https://a.example ask me@b.example`. */
@@ -254,7 +254,7 @@ function isOneAddress(text: string): boolean {
   if (end === -1) return true;
   const first = text.slice(0, end);
   // `https://me:sec` opens nowhere, so what follows belongs to it. `https://m` does, but `e:secret@…` after it is no mail address.
-  return !HOST_AND_COLON.test(first) && (!URL.canParse(first) || goesOn(first, text.slice(end).trimStart()));
+  return !HOST_AND_COLON.test(first) && (!isAddress(first) || goesOn(first, text.slice(end).trimStart()));
 }
 
 /** The parts already read that have no login, while {@link remembering} runs. */
@@ -309,9 +309,9 @@ export function withoutLogin(text: string, stays: Stays = () => ""): string {
   if (!text.includes("@") && !text.includes("%")) return text;
   // `URL` overlooks a tab or a line break in the middle of an address, and escapes a blank.
   // Its login stands before the first "/", "?" or "#" after the slashes: without an "@" there it has none.
-  if (/^\s*[a-z][a-z0-9+.-]*:[\\/\s]*(?:[^\\/\s?#@][^/?#@]*)?@/i.test(text) && URL.canParse(text)) {
-    const { username, password } = new URL(text);
-    if ((username !== "" || password !== "") && isOneAddress(text.trim())) return REMOVED;
+  if (/^\s*[a-z][a-z0-9+.-]*:[\\/\s]*(?:[^\\/\s?#@][^/?#@]*)?@/i.test(text)) {
+    const url = asUrl(text);
+    if (url !== undefined && (url.username !== "" || url.password !== "") && isOneAddress(text.trim())) return REMOVED;
   }
   // Without one of these, no part of it is read as an address.
   const hasBegin = BEGIN.test(text);
