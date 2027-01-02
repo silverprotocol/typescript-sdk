@@ -5,7 +5,7 @@
  * is read as an event nobody can read. The lists are those of the SDK versions
  * this package was tested with; a member missing here is cleaned, not lost.
  */
-import type { JsonValue } from "@silverprotocol/core";
+import { type JsonValue, publicNames } from "@silverprotocol/core";
 
 type Json = { readonly [k: string]: JsonValue };
 const isObject = (v: JsonValue | undefined): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -55,14 +55,16 @@ const KINDS = new Map(
 /** Whether this version knows the kind of this frame. */
 export const isKnownKind = (frame: Json): boolean => frame["type"] === "result" || KINDS.has(String(frame["type"] === "system" ? frame["subtype"] : frame["type"]));
 
-/** `o` with `read` over each member that is not in `known`; undefined takes it out. `o` itself where nothing changes. */
+/** `o` with `read` over each member that is not in `known`, and its name read for the whole of `o`; undefined takes it out. `o` itself where nothing changes. */
 export function readUndeclared(o: Json, known: ReadonlySet<string>, read: (name: string, v: JsonValue) => JsonValue | undefined): Json {
   let changed = false;
+  const nameOf = publicNames(o);
   const members: [string, JsonValue][] = [];
   for (const [k, v] of Object.entries(o)) {
-    const next = known.has(k) ? v : read(k, v);
-    if (next !== v) changed = true;
-    if (next !== undefined) members.push([k, next]);
+    const isKnown = known.has(k);
+    const [name, next] = isKnown ? [k, v] : [nameOf(k), read(k, v)];
+    if (next !== v || name !== k) changed = true;
+    if (next !== undefined) members.push([name, next]);
   }
   return changed ? Object.fromEntries(members) : o;
 }

@@ -174,6 +174,9 @@ a hook's output and the reason for a refusal.
   shows it. The same can happen to another id, such as a task's, if it has the form of
   a key.
 - **A value without a known form is not found,** such as that of a custom header.
+  A key inside a file's content can stay, so put none there.
+  In the data of a failed tool, `[removed]` also stands for a text under a name such as
+  `password`, `api_key` or `token`, even if it is an ordinary word.
 - **If your app reports an error it caught, write a text of your own.** Never
   push the error or its message.
 - **The answer of a subagent and of a built-in tool that asks a service,** such as
@@ -430,6 +433,9 @@ With the Claude Agent SDK:
 - **With `canUseTool`** the stream has no ask, so your app makes the ask and its id.
   Put the arguments that your `canUseTool` got into that question, and not those of the card:
   the card shows what the model wrote.
+- **A link that an MCP server asks a person to open,** to sign in for example, reaches only your
+  `onElicitation`. No event of this package has it, so send it to the person from your own
+  server.
 - **No part of a client's message can answer a paused call here.** Only your hook,
   `canUseTool` and your permission rules can. But any message, also one that says "no",
   ends the wait: Claude Code then asks them again, and runs the call if they let it.
