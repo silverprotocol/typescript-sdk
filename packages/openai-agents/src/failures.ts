@@ -6,7 +6,7 @@
  * Not for what the app wrote, nor for what a tool answered: those go out, only without known
  * forms of keys.
  */
-import { failureOf, type JsonValue, publicErrorCode, publicErrorObject, publicErrorText, REQUEST_FAILED, TOOL_FAILED } from "@silverprotocol/core";
+import { failureOf, type JsonValue, publicData, publicErrorCode, publicErrorObject, publicErrorText, publicFile, publicLink, publicNames, publicValues, REQUEST_FAILED, TOOL_FAILED } from "@silverprotocol/core";
 import { type ReplacedTexts } from "./failure-copies.js";
 
 type Json = { readonly [k: string]: JsonValue };
@@ -17,6 +17,18 @@ const isText = (v: unknown): v is string => typeof v === "string" && v.length > 
  *  function or tool can write the same sentence: it can't be told apart. */
 const SDK_SENTENCE = /^An error occurred while (?:running the tool|parsing tool arguments)\. Please try again[^:]{0,40}\. Error: /;
 
+/** The members of an object, each under a name that may go out. `read` gets the name that it came with. */
+function members(value: Json, read: (name: string, v: JsonValue) => JsonValue): Json {
+  const nameOf = publicNames(value, { failure: true });
+  return Object.fromEntries(Object.entries(value).filter(([k]) => k !== "__proto__").map(([k, v]) => [nameOf(k), read(k, v)]));
+}
+
+/** The members of an object that a failed call left: a value that its name calls a secret is replaced before `read` gets it. */
+function failedMembers(value: Json, read: (name: string, v: JsonValue) => JsonValue): Json {
+  const valueOf = publicValues(value);
+  return members(value, (k, v) => read(k, valueOf(k, v)));
+}
+
 /** An entry of a failed command: what it printed, without known forms of keys. */
 const cleanStreams = (entry: JsonValue): JsonValue =>
   isObject(entry) ? Object.fromEntries(Object.entries(entry).map(([k, v]) => [k, k === "stdout" || k === "stderr" ? cleanTexts(v) : v])) : cleanTexts(entry);
@@ -26,7 +38,7 @@ export function cleanTexts(value: JsonValue): JsonValue {
   if (typeof value === "string") return publicErrorText(value);
   if (Array.isArray(value)) return value.map(cleanTexts);
   if (!isObject(value)) return value;
-  return Object.fromEntries(Object.entries(value).filter(([k]) => k !== "__proto__").map(([k, v]) => [k, cleanTexts(v)]));
+  return members(value, (_, v) => cleanTexts(v));
 }
 
 /** What a provider sealed is read by the provider only, and a changed one is worth nothing. */
@@ -34,23 +46,36 @@ const SEALED = /^(?:encrypted[_A-Z].*|signature|thought_?[sS]ignature)$/;
 /** One run of base64 letters that isn't a key by itself, as core reads it: any other text under such a name is no sealed one. */
 const looksSealed = (v: JsonValue): boolean => typeof v === "string" && /^[\w+/=-]+$/.test(v) && (v.length > 300 || publicErrorText(v.replace(/={1,2}$/, "")) !== "[removed]");
 
+/** A `data:` address, a text in it read like any other and as long as it is: nothing of a tool's result is cut. */
+export const dataOf = (address: string): string => publicLink(address, { limit: { left: Number.MAX_SAFE_INTEGER } });
+/** The same in a failed result: what stands before a file's bytes is read, too. */
+const failedData = (address: string): string => publicData(address, { limit: { left: Number.MAX_SAFE_INTEGER } });
+/** A text of a failed result: a file in an address or by itself stays a file. */
+const cleanOne = (text: string): string => (/^\s*data:/i.test(text) ? failedData(text) : (publicFile(text) ?? publicErrorText(text)));
 /** The data beside a failed result's text, each text in it read like that one, an address too. What a provider sealed stays as it was. */
 export function cleanData(value: JsonValue): JsonValue {
   if (Array.isArray(value)) return value.map(cleanData);
-  if (!isObject(value)) return cleanTexts(value);
-  return Object.fromEntries(Object.entries(value).filter(([k]) => k !== "__proto__").map(([k, v]) => [k, SEALED.test(k) && looksSealed(v) ? v : cleanData(v)]));
+  if (typeof value === "string") return cleanOne(value);
+  if (!isObject(value)) return value;
+  return failedMembers(value, (k, v) => (SEALED.test(k) && looksSealed(v) ? v : cleanData(v)));
 }
 
-/** What no text is: the kind of a part, a provider's id of a file, and a file's bytes. */
-const STAYS: ReadonlySet<string> = new Set(["type", "mediaType", "fileId", "file_id", "id"]);
-/** A file's bytes stand beside their kind. Any other `data` is a text. */
-const isBytes = (name: string, v: JsonValue, beside: Json): boolean => name === "data" && typeof beside["mediaType"] === "string" && typeof v === "string" && /^[\w+/=\s-]*$/.test(v);
+/** What no text is: the kind of a part, and a provider's id of a file. */
+const STAYS: ReadonlySet<string> = new Set(["type", "fileId", "file_id", "id"]);
+/** A file's bytes stand beside their kind. Any other `data` is a text. Those of a text are read, in the form they came in. */
+function bytesOf(part: Json): string | undefined {
+  const { data, mediaType } = part;
+  if (typeof data !== "string" || typeof mediaType !== "string" || !/^[\w+/=\s-]*$/.test(data)) return undefined;
+  const read = failedData(`data:${mediaType.split(",")[0]};base64,${data}`);
+  return /^data:/i.test(read) ? read.slice(read.indexOf(",") + 1) : "";
+}
 /** One part of a result that failed, or of a call that did not run: whatever a text in it is for, it is read like the result's own text. */
 export function cleanPart(value: JsonValue, name = ""): JsonValue {
   if (Array.isArray(value)) return value.map((one) => cleanPart(one, name));
-  if (typeof value === "string") return STAYS.has(name) || /^data:/i.test(value) ? value : publicErrorText(value);
+  if (typeof value === "string") return STAYS.has(name) ? value : cleanOne(value);
   if (!isObject(value)) return value;
-  return Object.fromEntries(Object.entries(value).filter(([k]) => k !== "__proto__").map(([k, v]) => [k, (SEALED.test(k) && looksSealed(v)) || isBytes(k, v, value) ? v : cleanPart(v, k)]));
+  const bytes = bytesOf(value);
+  return failedMembers(value, (k, v) => (SEALED.test(k) && looksSealed(v) ? v : k === "data" && bytes !== undefined ? bytes : cleanPart(v, k)));
 }
 
 /** What the SDK wrote when the app's shell tool threw: one entry with the reason and no exit

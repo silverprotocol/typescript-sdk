@@ -150,7 +150,7 @@ import { hidesArguments, warningsOn, warningText, withWarning } from "./warnings
 import { BUILTIN_NAMES, toolOfRequest } from "./input-tools.js";
 import { ACTIONS, actionOf, askIdFor, givenTo } from "./ask-id.js";
 import { ReplacedTexts, withoutCopies } from "./failure-copies.js";
-import { cleanData, cleanPart, cleanTexts, failureTexts } from "./failures.js";
+import { cleanData, cleanPart, cleanTexts, dataOf, failureTexts } from "./failures.js";
 import { withCleanLink } from "./links.js";
 import { readable } from "./readable.js";
 import { forClient } from "./server-words.js";
@@ -4767,7 +4767,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     for (const [name, value] of Object.entries(unused)) if (value !== undefined) unread("member", "unplaced", name, value);
     const beside = Object.keys(more).length > 0 ? { _meta: AgMeta.parse({ "openai/output": more }) } : {};
     if (type === "logs" && typeof logs === "string") return logs !== "" ? { type: "text", text: hasFailed ? publicErrorText(logs) : logs, ...beside } : undefined;
-    const source = type === "image" && typeof url === "string" && /^(?:https?|data):/i.test(url) ? mediaSource(/^data:/i.test(url) ? url : publicLink(url)) : undefined; // a client opens it
+    const source = type === "image" && typeof url === "string" && /^(?:https?|data):/i.test(url) ? mediaSource(/^data:/i.test(url) ? dataOf(url) : publicLink(url)) : undefined; // a client opens it
     if (source !== undefined) return { type: "image", source, ...beside };
     const isNamed = isJsonObject(output) && ((type === undefined && output.type !== undefined) || (url === undefined && output.url !== undefined));
     if (!isNamed) unread("part", type === "logs" || type === "image" || type === undefined ? "malformed" : "unknown", type, output);

@@ -1,5 +1,68 @@
 [
   {
+    "withheld": "In a question that your app reports, a known key goes out in no `title` and no `description` of its form any more. What an answer brings back or is checked by keeps it: `const`, `enum`, `default`, `examples` and the names of the fields. A login in a web address goes out nowhere in the form, as before.",
+    "first": {
+      "1.0": "1.0.0-rc.38"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-01-7",
+    "usage": "No count changes.",
+    "stored": "a question that you stored keeps its form. Read the form with `publicAskSchema()` of `@silverprotocol/core` before you show it again, and change each key that you find."
+  },
+  {
+    "withheld": "In a question that your app reports, a known key goes out in no address that no person opens any more: in its `authConfig` and its `metadata`. The link that the person opens stays as it was made.",
+    "first": {
+      "1.0": "1.0.0-rc.38"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-01-9",
+    "usage": "No count changes.",
+    "stored": "a question that you stored keeps its addresses. Look through them before you show it again, and change each key that you find."
+  },
+  {
+    "withheld": "Known forms of keys, and a user name with a password, in a result that failed or whose call was refused: in the address, the name, the kind and the content of its files in more cases than before, and in its text where the result comes after a handoff to another agent. On the 1.0 line also in the address of a picture that a program of the code interpreter made. Files themselves stay as they are.",
+    "first": {
+      "1.0": "1.0.0-rc.38",
+      "0.12": "0.12.40"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-01-10",
+    "usage": "No count changes.",
+    "stored": "such a result can still have them. Search what you stored of failed and refused calls for them, and change each password and key that clients could read."
+  },
+  {
+    "withheld": "A known key, such as an API key, and a user name with a password in an address, where they stand in the name of a member of a result that failed or whose call was refused: in its data, in its `_meta` and in the notes of its pictures and files. The signature of a signed link is taken out there, too, but not in every case. Two names that then read alike get a number, so no member is lost.",
+    "first": {
+      "1.0": "1.0.0-rc.38",
+      "0.12": "0.12.40"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-01-12",
+    "usage": "No count changes.",
+    "stored": "such data can still have such a name. Search what you stored of failed and refused calls for keys and passwords, and change each one that clients could read. A whole signed link opens its file until it runs out."
+  },
+  {
+    "withheld": "The value of a member whose name says that it is a secret, such as `password`, `api_key` or `token`, in the data of a result that failed or whose call was refused, in its `_meta` and in the notes of its pictures and files. The member itself stays.",
+    "first": {
+      "1.0": "1.0.0-rc.38",
+      "0.12": "0.12.40"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-02-2",
+    "usage": "No count changes.",
+    "stored": "such data can still have such a value. Search what you stored of failed and refused calls for members with such names, and change each secret that clients could read."
+  },
+  {
+    "withheld": "The signature of a signed download link, in two more places of a failed result: in a member that this package doesn't know, of an entry of a shell result, and in what stands beside the output of a result that comes after a handoff to another agent. On the 1.0 line, since 1.0.0-rc.32, these two go out only if your app set `carryOriginal`, and then the link stays whole.",
+    "first": {
+      "0.12": "0.12.40"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-01-5",
+    "usage": "No count changes.",
+    "stored": "such data can still have a whole link, which opens its file until it runs out."
+  },
+  {
     "withheld": "A known key, such as an API key, goes out in no words of a question any more, its `message`, its `reason` and what its choices say: `[removed]` stands for it, so a person sees that something stood there. Other words stay letter for letter, also a signed link to a stored file.",
     "first": {
       "1.0": "1.0.0-rc.37"

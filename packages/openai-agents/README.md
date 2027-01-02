@@ -501,8 +501,8 @@ tokens (`logprobs`), which the API sends if you ask for them. Read them from the
 a file search, what a program gave, an annotation without a citation of ours, accepted safety checks, who
 called a tool, the late result of a call that a handoff gave up, the token counts that have no field of ours, the notice
 of a blocked reply, what a model asked a built-in tool for, and the entries of a shell result. Of these you get the members that this
-package knows. A new one is missing there, and a notice with `unit: "member"` tells its name, once in a run. With `carryOriginal` it stays in its place, without known forms of keys.
-A hit's own `attributes` go out whole: they are yours.
+package knows. A new one is missing there, and a notice with `unit: "member"` tells its name, once in a run. With `carryOriginal` it stays in its place, without known forms of keys, but a signed download link in it stays whole.
+A hit's own `attributes` go out as your app wrote them, but an address in them loses a login and known keys.
 
 - **Our recordings hold only two of these kinds,** token counts and what a web search was asked for, so the lists rest on the types
   of the API and the SDK.
@@ -568,9 +568,11 @@ const n = createOpenaiNormalizer({ carryErrorText: true });
 - **These always go out,** also without known forms of keys: your own text in a `__host_error__`,
   the answer of a hosted MCP server's own tool that failed, the output of a shell command that
   failed, what a program that OpenAI runs printed before it failed, a function's result that the SDK marks as cut
-  short or your app marks as failed, with the `structuredContent` and `_meta` beside it, and why a call was refused: your own
+  short or your app marks as failed, with the `structuredContent` and `_meta` beside it, names of members and the value of one called `password` or the like too, and why a call was refused: your own
   reason, or the message of a tool's input guardrail. A result that you hand in as `finished` loses them too, since the SDK sends it
   the same way: clients read `[removed]` there, and the model reads it whole.
+  **Not a computer call's picture:** the SDK marks no such result as failed, so its picture goes out as your tool gave it. If that's an
+  address, put no key or login into it.
 - **A shell or patch tool of yours that reports a failure itself** can look like one that threw: a
   patch result with the status `failed`, or a single shell entry with no output and
   `exitCode: null`. Then clients get the fixed text too.
@@ -1358,6 +1360,11 @@ The turn then closes as `paused` and names them all. Without this it closes as `
 - **A question's `url` goes out only as a web address,** `http:` or `https:`, without a user name or a password in it. Any
   other is left out, and `[removed]` stands wherever the question repeats it, for example in `message` or `metadata`. No other
   address in the question goes out with a login in it. The question is asked all the same.
+- What your app puts into a question's `metadata` goes to every client: only logins and keys in addresses are taken out, a
+  key only where the address stands alone.
+- **Tell an answer by its value, not by its title:** `[removed]` can stand in a title or a description of a question's form.
+  What an answer brings back, such as `const`, `enum` and `default`, loses a login in a web address and keeps a known key. So put
+  neither into a form.
 - **The result of its call ends such a question** by itself, if you gave the call's id in `toolCallId`.
 - **The SDK takes only a yes or a no for a call that waits for an approval.** If the person has to answer with a text or a form, make
   the tool with `clientTool()`: the answer is its result. See "A tool that asks the person".
@@ -1494,6 +1501,12 @@ What this package sends in another way than an earlier version did, for the same
 are in `mapping-changes.json`.
 
 <!-- mapping changes: begin -->
+- **1.0.0-rc.38 (1.0): In a question that your app reports, a known key goes out in no `title` and no `description` of its form any more. What an answer brings back or is checked by keeps it: `const`, `enum`, `default`, `examples` and the names of the fields. A login in a web address goes out nowhere in the form, as before.** In its place stands “[removed]”. Security notice: SP-2027-01-01-7. No count changes. Events and messages you stored before: a question that you stored keeps its form. Read the form with `publicAskSchema()` of `@silverprotocol/core` before you show it again, and change each key that you find.
+- **1.0.0-rc.38 (1.0): In a question that your app reports, a known key goes out in no address that no person opens any more: in its `authConfig` and its `metadata`. The link that the person opens stays as it was made.** In its place stands “[removed]”. Security notice: SP-2027-01-01-9. No count changes. Events and messages you stored before: a question that you stored keeps its addresses. Look through them before you show it again, and change each key that you find.
+- **1.0.0-rc.38 (1.0), 0.12.40 (0.12): Known forms of keys, and a user name with a password, in a result that failed or whose call was refused: in the address, the name, the kind and the content of its files in more cases than before, and in its text where the result comes after a handoff to another agent. On the 1.0 line also in the address of a picture that a program of the code interpreter made. Files themselves stay as they are.** In its place stands “[removed]”. Security notice: SP-2027-01-01-10. No count changes. Events and messages you stored before: such a result can still have them. Search what you stored of failed and refused calls for them, and change each password and key that clients could read.
+- **1.0.0-rc.38 (1.0), 0.12.40 (0.12): A known key, such as an API key, and a user name with a password in an address, where they stand in the name of a member of a result that failed or whose call was refused: in its data, in its `_meta` and in the notes of its pictures and files. The signature of a signed link is taken out there, too, but not in every case. Two names that then read alike get a number, so no member is lost.** In its place stands “[removed]”. Security notice: SP-2027-01-01-12. No count changes. Events and messages you stored before: such data can still have such a name. Search what you stored of failed and refused calls for keys and passwords, and change each one that clients could read. A whole signed link opens its file until it runs out.
+- **1.0.0-rc.38 (1.0), 0.12.40 (0.12): The value of a member whose name says that it is a secret, such as `password`, `api_key` or `token`, in the data of a result that failed or whose call was refused, in its `_meta` and in the notes of its pictures and files. The member itself stays.** In its place stands “[removed]”. Security notice: SP-2027-01-02-2. No count changes. Events and messages you stored before: such data can still have such a value. Search what you stored of failed and refused calls for members with such names, and change each secret that clients could read.
+- **0.12.40 (0.12): The signature of a signed download link, in two more places of a failed result: in a member that this package doesn't know, of an entry of a shell result, and in what stands beside the output of a result that comes after a handoff to another agent. On the 1.0 line, since 1.0.0-rc.32, these two go out only if your app set `carryOriginal`, and then the link stays whole.** In its place stands “[removed]”. Security notice: SP-2027-01-01-5. No count changes. Events and messages you stored before: such data can still have a whole link, which opens its file until it runs out.
 - **1.0.0-rc.37 (1.0): A known key, such as an API key, goes out in no words of a question any more, its `message`, its `reason` and what its choices say: `[removed]` stands for it, so a person sees that something stood there. Other words stay letter for letter, also a signed link to a stored file.** Security notice: SP-2027-01-01-7. No count changes. Events and messages you stored before: a question that you stored keeps its words. Clean them with `publicAskText()` of `@silverprotocol/core` before you show them again.
 - **1.0.0-rc.37 (1.0): A question for an approval that says that not all details of its call can be shown has no `grantModes`, also with the option of that name: it takes a plain yes or a no.** Security notice: SP-2026-12-30-4. No count changes. Events and messages you stored before: a question that you stored with modes keeps them, and a yes to it names one. To have it without them, end the pause with a stop and let it come again.
 - **1.0.0-rc.37 (1.0), 0.12.39 (0.12): A question for an approval says in its `message` that not all details of the call can be shown, if the SDK asks with other arguments than the card of the call has.** Security notice: SP-2027-01-01-3. No count changes. Events and messages you stored before: a stored question doesn't say it. Before you pass on a yes to one, compare the arguments of the SDK's own request with the card's.
