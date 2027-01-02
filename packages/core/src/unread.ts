@@ -5,7 +5,7 @@
  */
 import type { AgBlock, JsonValue } from "./agjson.js";
 import { publicErrorCode, publicErrorText } from "./error-text.js";
-import { publicNative, type PublicNativeOptions, type ReadLimit } from "./public-native.js";
+import { publicNames, publicNative, type PublicNativeOptions, type ReadLimit } from "./public-native.js";
 import { toJsonValueSafeWithIssues } from "./wire.js";
 
 type Members = { readonly [k: string]: JsonValue };
@@ -86,7 +86,8 @@ export function unreadNotice(what: UnreadNative, options: UnreadOptions): AgUnre
   if (options.carryOriginal !== true) return notice;
   const { whole, broken } = reduced(what.original, options);
   const lost = { any: broken };
-  notice.native = onlyOf(cleaned(whole, options), whole, new Set(options.leaveOut), lost) ?? (Array.isArray(whole) ? [] : isObject(whole) ? {} : null);
+  const shown = hidden(whole, options);
+  notice.native = onlyOf(publicNative(shown, options), shown, whole, new Set(options.leaveOut), lost) ?? (Array.isArray(whole) ? [] : isObject(whole) ? {} : null);
   if (lost.any) notice.partial = true;
   return notice;
 }
@@ -174,8 +175,10 @@ export function memberFilter(options: UnreadOptions): (frame: string, value: Jso
       if (options.carryOriginal !== true || publicErrorText(last) !== last) return undefined;
       // What stands beside it can say what it is: a value next to a name like "password", for example.
       const around = beside === undefined ? [] : Object.entries(beside).filter(([k, x]) => k !== "__proto__" && (typeof x !== "object" || x === null));
-      const kept = cleaned(without(reduced({ ...Object.fromEntries(around), [last]: original }, own).whole, names), own);
-      return isObject(kept) && Object.hasOwn(kept, last) ? kept[last] : undefined;
+      const shown = hidden(without(reduced({ ...Object.fromEntries(around), [last]: original }, own).whole, names), own);
+      const kept = publicNative(shown, own);
+      if (!isObject(kept) || !isObject(shown) || !Object.hasOwn(shown, last)) return undefined;
+      return kept[Object.hasOwn(kept, last) ? last : publicNames(shown)(last)];
     };
     const read = (v: JsonValue, by: KnownMembers, path: string, last: string, beside?: { readonly [k: string]: JsonValue }): JsonValue | undefined => {
       if (by === true || v === null || typeof v === "number" || typeof v === "boolean") return v;
@@ -186,11 +189,13 @@ export function memberFilter(options: UnreadOptions): (frame: string, value: Jso
       if (Array.isArray(by)) return Array.isArray(v) ? v.map((x) => read(x, by[0] as KnownMembers, path, last)).filter((x) => x !== undefined) : leave(path, last, v, "malformed", beside);
       if (!isObject(v)) return leave(path, last, v, "malformed", beside);
       const out: { [k: string]: JsonValue } = {};
+      const nameIn = publicNames(v);
       for (const [k, x] of Object.entries(v)) {
         if (k === "__proto__") continue;
         const at = path === "" ? k : `${path}.${k}`;
-        const kept = Object.hasOwn(by, k) ? read(x, (by as { readonly [name: string]: KnownMembers })[k]!, at, k, v) : leave(at, k, x, "unknown", v);
-        if (kept !== undefined) out[k] = kept;
+        const isKnown = Object.hasOwn(by, k);
+        const kept = isKnown ? read(x, (by as { readonly [name: string]: KnownMembers })[k]!, at, k, v) : leave(at, k, x, "unknown", v);
+        if (kept !== undefined) out[isKnown ? k : nameIn(k)] = kept;
       }
       return out;
     };
@@ -204,31 +209,37 @@ function reduced(original: unknown, options: UnreadOptions): { whole: JsonValue;
   return { whole: options.reduce === undefined ? value : options.reduce(value), broken: issues.some(({ kind }) => kind !== "bigint") };
 }
 
-const cleaned = (whole: JsonValue, options: UnreadOptions): JsonValue => publicNative(options.hide === undefined ? whole : options.hide(whole), options);
+const hidden = (whole: JsonValue, { hide }: UnreadOptions): JsonValue => (hide === undefined ? whole : hide(whole));
+const cleaned = (whole: JsonValue, options: UnreadOptions): JsonValue => publicNative(hidden(whole, options), options);
 
 function without(v: JsonValue, names: ReadonlySet<string>): JsonValue {
   if (Array.isArray(v)) return v.map((x) => without(x, names));
   return isObject(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== "__proto__" && !names.has(k)).map(([k, x]) => [k, without(x, names)])) : v;
 }
 
-/** `clean` with only those values that `whole` has at the same place. */
-function onlyOf(clean: JsonValue | undefined, whole: JsonValue, names: ReadonlySet<string>, lost: { any: boolean }): JsonValue | undefined {
+/** `clean` with only those values that `whole` has at the same place. `shown`: what `clean` was made of, so that a name is found again. */
+function onlyOf(clean: JsonValue | undefined, shown: JsonValue | undefined, whole: JsonValue, names: ReadonlySet<string>, lost: { any: boolean }): JsonValue | undefined {
   const no = (): undefined => {
     lost.any = true;
     return undefined;
   };
   if (Array.isArray(whole)) {
-    if (!Array.isArray(clean) || clean.length !== whole.length) return no();
-    const entries = whole.map((x, i) => onlyOf(clean[i], x, names, lost));
+    if (!Array.isArray(clean) || !Array.isArray(shown) || clean.length !== whole.length) return no();
+    const entries = whole.map((x, i) => onlyOf(clean[i], shown[i], x, names, lost));
     return entries.some((x) => x === undefined) ? undefined : (entries as JsonValue[]);
   }
   if (!isObject(whole)) return clean === whole ? whole : no();
-  if (!isObject(clean)) return no();
+  if (!isObject(clean) || !isObject(shown)) return no();
   const out: { [k: string]: JsonValue } = {};
+  const nameOf = publicNames(shown);
   for (const [k, x] of Object.entries(whole)) {
     if (k === "__proto__") continue;
-    const kept = names.has(k) || !Object.hasOwn(clean, k) ? no() : onlyOf(clean[k], x, names, lost);
-    if (kept !== undefined) out[k] = kept;
+    // A name that can't go out is no reason to lose the member.
+    const name = Object.hasOwn(clean, k) ? k : nameOf(k);
+    const isThere = !names.has(k) && Object.hasOwn(shown, k) && Object.hasOwn(clean, name);
+    const kept = isThere ? onlyOf(clean[name], shown[k], x, names, lost) : no();
+    if (name !== k) lost.any = true;
+    if (kept !== undefined) out[name] = kept;
   }
   return out;
 }

@@ -659,6 +659,17 @@ the same way. The `AWSAccessKeyId` beside an older link's `Signature` stays, too
 under a name like `key`, `code`, `auth` or `access_token` reads `[removed]`, also where it was no secret: such a link may open
 another page, or none.
 
+**The name of a member is read, too,** since some data lists its files, servers or accounts by an address or a key. A known key or a
+login in a name reads `[removed]`, and a name that is an address is read like one. Names that read alike get a number, `[removed] 2`, so no
+value is lost. A name that only looks like a key can read `[removed]`, too. `publicNative` does this itself. If your package goes
+through such data in its own way, use `publicNames` for the names of each object, with `{ failure: true }` for what a failed call
+left, `publicFile` to tell the bytes of a file in base64 from a text, and `publicData` for a `data:` address in what failed.
+
+What a form asks a person is read as well: `publicAskSchema` reads each `title` and `description` in a question's `schema` like the
+question's words, and leaves the names of the fields and every value. `publicAskAddresses` reads the addresses in the setup of a
+sign-in and in a question's `metadata`: a login, a known key and a value under a name like `api_key` go from one that stands alone. The
+links that a person opens to sign in stay as they were made. `publicAsk` does both for a whole question.
+
 What it can't know stays in the text:
 - a key without a known form or name, or one cut into pieces: "unknown key 7f3a…";
 - a value in an encoding it doesn't read, base64 for example, except after `Basic`;
@@ -680,6 +691,36 @@ failureOf("request", failure, false); // { message: "The request failed. Details
 
 If a text must not reach your clients at all, replace it whole. Don't use it for what a tool or
 a model wrote: that is content, and a word in it could be removed by mistake.
+
+### The data of a failed tool
+
+In what a failed tool, server or program gave back, a member can say by its name that its value is a secret, such as `password` or
+`token`. Use `publicValues` and `publicNative` together there, in this order:
+
+```ts
+import { publicData, publicNative, publicValues, type JsonValue } from "@silverprotocol/core";
+
+function byName(value: JsonValue, depth = 0): JsonValue {
+  if (typeof value === "string") return /^\s*data:/i.test(value) ? publicData(value) : value; // a file in an address
+  if (typeof value !== "object" || value === null) return value;
+  if (depth === 500) return "[removed]"; // deeper than any real data: else a tool could make this throw
+  if (Array.isArray(value)) return value.map((one) => byName(one, depth + 1));
+  const valueOf = publicValues(value); // once for each object
+  return Object.fromEntries(Object.entries(value).map(([name, one]) => [name, byName(valueOf(name, one), depth + 1)]));
+}
+
+declare const failed: JsonValue; // what the tool gave back
+const shown = publicNative(byName(failed), { carryErrorText: true });
+```
+
+- `publicValues` decides by the name alone, by the same names as in the text of a failure, and gives `[removed]` for the value.
+  `publicNative` decides for some names by the value as well, since a provider's ordinary data uses them for ordinary words, so by
+  itself it isn't enough here. It reads everything else: the texts, the links and the names.
+- It doesn't know what a value says. So `{ password: "Required" }`, the answer of a form, reads `[removed]` too, and so does an
+  ordinary word under `token`. `pwd` stays: there it's the folder that a program works in.
+- A list of texts under such a name goes like a text. A number goes only under the name of a password, but for 0 and 1. An object's
+  own members are read by their names.
+- It's only for what failed. In a result that worked, `token` is often an ordinary word.
 
 ### The view of a tool
 
@@ -798,7 +839,7 @@ they may change in a minor release. Two kinds are tagged:
   `*Fields` types), `withAtomicPush` with its options and its error pair
   (`NORMALIZER_ERROR_MESSAGE`, `normalizerErrorCode`), the error-text helpers
   (`publicErrorText`, `publicErrorObject`, `publicErrorCode`,
-  `publicNative`, `isSealed`, `publicAsk`, `withoutLogins`, `addressWithoutLogin`, `unreadNotice`, `unreadBlock`,
+  `publicNative`, `publicNames`, `publicValues`, `publicFile`, `publicData`, `isSealed`, `publicAsk`, `publicAskSchema`, `publicAskAddresses`, `withoutLogins`, `addressWithoutLogin`, `unreadNotice`, `unreadBlock`,
   `HOST_COMPLETE`, `HOST_CANCELLED`, `HOST_ERROR`, `HOST_ASK`, `HOST_ASK_END`, `HOST_TOOL_RESULT`, `HOST_INPUT_REPORT`, `HOST_DENIED`, `HOST_STARTED`,
   `readHostReport`, `checkAnswerSet`, `AgInputRefusedError`,
   `INVALID_REQUEST_TEXT`), the fixed texts of a failure (`REQUEST_FAILED`, `TOOL_FAILED`, `RESULT_UNKNOWN`,

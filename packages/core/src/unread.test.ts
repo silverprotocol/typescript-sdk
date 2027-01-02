@@ -190,4 +190,13 @@ describe("memberFilter: a frame that goes out, without what nobody knows in it",
     expect(all.notices).toHaveLength(197);
     expect(filter("status", JSON.parse('{"__proto__":{"a":1},"id":"1"}') as never, known).value).toEqual({ id: "1" });
   });
+  it("with carryOriginal no member is lost for its name, in a frame and in a notice, whatever is left out beside it", () => {
+    const long = ["a", "b", "c"].map((letter) => letter.repeat(10_001));
+    const members = { ...Object.fromEntries(long.map((name) => [name, name.slice(0, 2)])), id: "1" };
+    expect(memberFilter(on)("status", members, known).value).toEqual({ "[removed]": "aa", "[removed] 2": "bb", "[removed] 3": "cc", id: "1" });
+    expect(unreadNotice(what(members), on)).toMatchObject({ native: { "[removed]": "aa", "[removed] 2": "bb", "[removed] 3": "cc", id: "1" }, partial: true });
+    expect(unreadNotice(what(members), { ...on, leaveOut: [long[0]!] }).native).toEqual({ "[removed] 2": "bb", "[removed] 3": "cc", id: "1" });
+    const hide = (v: JsonValue): JsonValue => Object.fromEntries(Object.entries(v as object).slice(1));
+    expect(unreadNotice(what(members), { ...on, hide }).native).toEqual({ "[removed]": "bb", "[removed] 2": "cc", id: "1" });
+  });
 });
