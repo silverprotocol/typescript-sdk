@@ -39,7 +39,7 @@ describe("a part of a new kind", () => {
     const bytes = "AAECAwQF".repeat(20);
     const out = JSON.stringify(sent({ response, parts: [NEW, { inlineData: { data: bytes, mimeType: "image/png", displayName: `a ${KEY}` } }, { fileData: { fileUri: "https://files.example/a?signature=abc", mimeType: "x/y" } }] }));
     expect(out).not.toContain(KEY);
-    for (const kept of [`"note":"with [removed]"`, `"apiKey":"made-up"`, bytes, "https://files.example/a?signature=[removed]", `"displayName":"a [removed]"`]) expect(out).toContain(kept);
+    for (const kept of [`"note":"with [removed]"`, `"apiKey":"[removed]"`, bytes, "https://files.example/a?signature=[removed]", `"displayName":"a [removed]"`]) expect(out).toContain(kept);
   });
   it("a new member of a known part is no part: there the notice stays", () => {
     const out = sent({ response: { ok: 1 }, parts: [{ inlineData: { data: "AAAA", mimeType: "image/png", newer: 1 } }] });

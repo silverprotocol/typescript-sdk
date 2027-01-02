@@ -4,7 +4,7 @@
  * know is not in them: a notice tells its name, once in a run (core's memberFilter).
  * With the option `carryOriginal` it stays in its place, less known forms of keys.
  */
-import { type AgUnreadNotice, type JsonValue, type KnownMembers, memberFilter, type ReadLimit, type UnreadOptions } from "@silverprotocol/core";
+import { type AgUnreadNotice, type JsonValue, type KnownMembers, memberFilter, publicNames, type ReadLimit, type UnreadOptions } from "@silverprotocol/core";
 import { rulesForUnread } from "./failure-text.js";
 import { isJsonObject } from "./json-guards.js";
 
@@ -92,9 +92,13 @@ export function eventReaders(carryErrorText: boolean, carryOriginal: boolean, te
     notices.forEach(tell);
     const [kept] = isJsonObject(value) && Array.isArray(value["artifactDelta"]) ? value["artifactDelta"] : [];
     if (!isJsonObject(delta)) return kept;
-    const entries = Object.entries(delta).flatMap(([name, version]): [string, JsonValue][] =>
-      typeof version === "number" ? [[name, version]] : isJsonObject(kept) && Object.hasOwn(kept, name) ? [[name, kept[name] ?? null]] : [],
-    );
+    // The filter has read the names, too. Beside all the files, a read one needs a number of its own.
+    const [readName, nameOf] = [publicNames(isJsonObject(odd) ? odd : {}), publicNames(delta)];
+    const entries = Object.entries(delta).flatMap(([name, version]): [string, JsonValue][] => {
+      if (typeof version === "number") return [[name, version]];
+      const read = readName(name);
+      return isJsonObject(kept) && Object.hasOwn(kept, read) ? [[nameOf(name), kept[read] ?? null]] : [];
+    });
     return entries.length > 0 ? Object.fromEntries(entries) : undefined;
   };
   return (limit) => {

@@ -35,6 +35,16 @@ describe("a question about a call with arguments that lie too deep to be shown",
       expect(said([paid(args), asked(args, hint)])).toMatchObject({ live: [message], paused: [message] });
     }
   });
+  it("keeps this package's own sentence whole, whatever the tool's words are", () => {
+    for (const hint of ["Pay the bill?", "Send it to Ann now.", "Is it this one:", "Look here: https://a.example/x"]) {
+      const args = { room: nested(1_100) };
+      const { live, paused } = said([paid(args), asked(args, hint)]);
+      expect(live).toEqual([expect.stringMatching(/^[^\n]+\nNot all details of this call can be shown\. If you say yes, it runs with those too\.$/)]);
+      expect(paused).toEqual(live);
+      // Saved with the sentence already in it, as a question that is asked again.
+      expect(said([paid(args), asked(args, `${hint}\n${SAYS}`)]).live).toEqual(live);
+    }
+  });
   it("says nothing where the call can be shown whole, whatever its arguments say", () => {
     for (const args of [{}, { amount: 1 }, { room: nested(900) }, { note: "[MaxDepth]" }, { list: ["[MaxDepth]", { a: "[MaxDepth]" }] }] as Obj[]) {
       expect(said([paid(args), asked(args)])).toMatchObject({ live: [undefined], paused: [undefined] });

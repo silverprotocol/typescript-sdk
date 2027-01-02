@@ -125,7 +125,6 @@ import {
   type ToolViewOptions,
   withAtomicPush,
   publicAsk,
-  publicAskText,
   withGrantModes,
   withToolViews,
   AGJSON_VERSION,
@@ -172,6 +171,7 @@ import {
   rememberReplaced,
   UNCODED_ERROR_STATEMENT,
   fromServer,
+  UNREADABLE,
   withoutCarriedCopies,
   withoutCopies,
   withPublicResponses,
@@ -1321,6 +1321,12 @@ function mapBlockReason(reason: string): "safety" | "blocklist" | "prohibited" |
   }
 }
 
+/** The type of a file, read like a text. */
+function typeOf(file: unknown): string | undefined {
+  const type = stringMember(file, "mimeType");
+  return type !== undefined ? publicErrorText(type) : undefined;
+}
+
 // ─── inlineData.mimeType → AgBlock type (spec §2) ─────────────────────────────
 // Route a Gemini Blob by its MIME type to the matching AgBlock media arm. base64
 // is the only source kind Gemini inlineData carries (Blob = {mimeType, data}).
@@ -1504,8 +1510,17 @@ function unshownRequests(native: JsonValue, marked: JsonValue | undefined): Read
   })]);
 }
 
-/** The input of ADK's own request for an answer with the words of its question as they stand in the question. No tool runs by it. */
-const withPublicWords = (input: JsonValue): JsonValue => (isJsonObject(input) && typeof input["message"] === "string" ? { ...input, message: publicAskText(input["message"]) } : input);
+/** How a question of ADK's is read. The person has to see what will run, so the call in it stays as it is on its card; the value
+ *  that a client sends back stays too, but for a login. */
+const HOW_A_QUESTION_IS_READ = { stays: ["originalFunctionCall"], comesBack: ["payload"] };
+/** The input of ADK's own request for an answer as it stands in the question. No tool runs by it. */
+function asInTheQuestion(input: JsonValue): JsonValue {
+  if (!isJsonObject(input)) return input;
+  const { message, response_schema: schema, payload } = input;
+  const read = publicAsk({ message: message ?? null, schema: schema ?? null, metadata: { payload: payload ?? null } }, HOW_A_QUESTION_IS_READ);
+  const inIt: ReadonlyMap<string, JsonValue> = new Map([["message", read.message], ["response_schema", read.schema], ["payload", read.metadata.payload]]);
+  return Object.fromEntries(Object.entries(input).map(([name, value]) => [name, inIt.get(name) ?? value]));
+}
 
 /** Whether ADK asks about other arguments than the call's card shows. Something changed them on their way to this package. */
 function isOtherThanCard(args: JsonValue, cards: ReadonlyMap<string, JsonValue>): boolean {
@@ -2992,7 +3007,7 @@ function driveAdkPart(
     // The native is this push's own copy, and plain JSON (withAtomicPush): copying a long input again takes its time.
     const args: unknown = fc.args ?? {};
     const given: JsonValue = isJsonObject(args) ? args : JsonValue.parse(args);
-    const input = fc.name === ADK_REQUEST_INPUT ? withPublicWords(given) : given;
+    const input = fc.name === ADK_REQUEST_INPUT ? asInTheQuestion(given) : given;
     const longRunning =
       event.longRunningToolIds !== undefined && event.longRunningToolIds.includes(toolCallId)
         ? true
@@ -3068,6 +3083,13 @@ function driveAdkPart(
     // Without an id nothing pairs the question with the call, so such a response goes out as it comes.
     const waits = isAdkPausePlaceholder(toolCallId, event.actions) || isMarkedWaiting(toolCallId, event) || (realId !== null && response?.["error"] === ADK_CONFIRMATION_PENDING_ERROR && classifyFunctionResponse(response).outcome === "ok");
     const unmapped = functionResponseCarry(fr);
+    const readResult = (): FunctionResponseToolDoneFields & ToolResultClassification => {
+      try {
+        return { ...functionResponseToToolDoneFields(fr.name, carried), ...classifyFunctionResponse(carried, waits) };
+      } catch {
+        return { content: [], outcome: "error", isError: true, errorText: UNREADABLE };
+      }
+    };
     const emit = (): void => {
       answeredToolCalls.add(toolCallId);
       if (unmapped !== undefined) {
@@ -3083,9 +3105,8 @@ function driveAdkPart(
         realId !== null && !_assembledToolCalls.has(toolCallId) ? `${turnId}:${toolCallId}:result` : undefined;
       a.toolDone({
         toolCallId,
-        ...functionResponseToToolDoneFields(fr.name, carried),
         // SPEC §8.0 item 25: see classifyFunctionResponse.
-        ...classifyFunctionResponse(carried, waits),
+        ...readResult(),
         // The tool's result is the answer: ADK asks the model no more. A call that asks for a yes has the mark for its wait.
         ...(!waits && event.actions?.skipSummarization === true ? { skipSummarization: true } : {}),
         turnId,
@@ -3122,7 +3143,7 @@ function driveAdkPart(
   // After a fault, a rebuild sees a stand-in for the content (remember.ts), so
   // nothing here may decide by the content itself, its length included.
   if (part.inlineData !== undefined) {
-    const mimeType = stringMember(part.inlineData, "mimeType");
+    const mimeType = typeOf(part.inlineData);
     const data = stringMember(part.inlineData, "data");
     if (mimeType !== undefined && data !== undefined) {
       const displayName = stringMember(part.inlineData, "displayName");
@@ -3174,7 +3195,7 @@ function driveAdkPart(
         uri: linkOf(fileUri),
         // stringMember: a JSON-null mimeType is absent (null guard; it rode
         // the block as `null`, which the schema rejects).
-        mimeType: stringMember(part.fileData, "mimeType"),
+        mimeType: typeOf(part.fileData),
         ...signed,
       });
       // genai 2.24.0 FileData.displayName: resource-link has no name slot
@@ -3248,8 +3269,7 @@ function driveAdkTopLevel(
 ): void {
   /** A question of ADK's: what a client gets now and what the paused close names is the same. */
   const tellAsk = (turn: string, made: AgPausedAsk): void => {
-    // The person has to see what will run, so the call in it stays as it is on its card.
-    const ask = publicAsk(made, { stays: ["originalFunctionCall"] });
+    const ask = publicAsk(made, HOW_A_QUESTION_IS_READ);
     a.emit({ type: "hitl.ask", ...ask });
     trackPendingAsk(pendingAsks, turn, ask);
   };

@@ -5,6 +5,7 @@
  */
 import { AgEvent, type JsonValue, reduce, REQUEST_FAILED, TOOL_FAILED, UnsupportedOptionError } from "@silverprotocol/core";
 import { describe, expect, it } from "vitest";
+import { withPublicResponses } from "./failure-text.js";
 import { ADK_HOST_ERROR_TYPE, createAdkNormalizer } from "./index.js";
 
 type Obj = { [k: string]: JsonValue };
@@ -233,6 +234,86 @@ describe("the rest of a failed result", () => {
     const bytes = "AAECAwQF".repeat(20);
     const result = done(run([call, answer({ error: "m", uri: "https://u:pw@files.example/a?signature=abc", data: bytes })]));
     expect(result["content"]).toMatchObject([{ data: { uri: "https://[removed]@files.example/a?signature=[removed]", data: bytes } }]);
+  });
+});
+
+describe("a report of ADK's retry plugin", () => {
+  it("keeps its other members, without a key in them", () => {
+    const report: Obj = { response_type: RETRY, error_type: "Error", error_details: "m", retry_count: 2, finish_reason: "MALFORMED_FUNCTION_CALL" };
+    const data = (more: Obj) => done(run([call, answer({ ...report, ...more })]))["content"];
+    expect(data({})).toMatchObject([{ data: { response_type: RETRY, error_type: "Error", retry_count: 2, finish_reason: "MALFORMED_FUNCTION_CALL" } }]);
+    expect(JSON.stringify(data({ note: TEXT }))).toContain(WORD);
+    expect(JSON.stringify(data({ note: TEXT }))).not.toContain(KEY);
+  });
+});
+
+describe("a large file in a result", () => {
+  const ask = (count: number): Obj => ev({ content: { role: "model", parts: Array.from({ length: count }, (_, i) => ({ functionCall: { id: `c${i}`, name: "look", args: {} } })) } });
+  const answers = (responses: Obj[]): Obj => ev({ content: { role: "user", parts: responses.map((response, i) => ({ functionResponse: { id: `c${i}`, name: "look", response } })) } });
+  it("comes out of a failed tool as it is, and so do the other results of the same event", () => {
+    const file = "iVBORw0K".repeat(900_000);
+    const kinds: Obj[] = [{ error: "m", data: file }, { isError: true, content: [{ type: "image", mimeType: "image/png", data: file }] }, { data: file }];
+    for (const large of kinds)
+      for (const at of [0, 2]) {
+        const n = createAdkNormalizer({ invokeId: "i" });
+        const out = [ask(3), answers([0, 1, 2].map((i) => (i === at ? large : { seen: i })))].flatMap((e) => n.push(e));
+        expect(out.some((e) => e.type === "error")).toBe(false);
+        const results = out.flatMap((e) => (e.type === "tool.done" ? [e] : []));
+        expect(results.map((e) => [e.toolCallId, e.outcome])).toEqual([0, 1, 2].map((i) => [`c${i}`, i === at && ("error" in large || "isError" in large) ? "error" : "ok"]));
+        expect(JSON.stringify(results[at])).toContain(file);
+      }
+  });
+});
+
+describe("a result that can't be read", () => {
+  it("is lost alone, and the other results of the event stay", () => {
+    const broken: Obj = { isError: true };
+    Object.defineProperty(broken, "data", { enumerable: true, get: () => { throw new RangeError("too long"); } });
+    const part = (id: string, response: Obj): Obj => ({ functionResponse: { id, name: "look", response } });
+    expect(withPublicResponses([part("c1", broken), part("c2", { seen: 2 })], { carry: false, known: new Map() })).toEqual([part("c1", { error: "The tool call failed. Details are not shown." }), part("c2", { seen: 2 })]);
+  });
+});
+
+describe("what a result and a message hold beside their texts", () => {
+  it("the names of members stay, whether the tool worked or failed", () => {
+    const pages: Obj = { "https://files.example/a": 1, "ann@a.example": 2, "@type": "page", plain: 3 };
+    expect(done(run([call, answer({ pages })]))["content"]).toEqual([{ type: "data", name: "look", data: { pages } }]);
+    expect(done(run([call, answer({ error: "m", pages })]))["content"]).toMatchObject([{ data: { pages } }]);
+  });
+  it("the type of a file and the kind of a count stay", () => {
+    const files = JSON.stringify(run([ev({ content: { role: "model", parts: [{ inlineData: { mimeType: "image/png", data: "AAAA" } }, { fileData: { mimeType: "text/plain; charset=utf-8", fileUri: "https://a.example/a.txt" } }] } })]));
+    for (const type of ["image/png", "text/plain; charset=utf-8"]) expect(files).toContain(JSON.stringify(type));
+    const counts = ev({ content: { role: "model", parts: [{ text: "hi" }] }, turnComplete: true, usageMetadata: { promptTokenCount: 1, responseTokenCount: 2, totalTokenCount: 3, responseTokensDetails: [{ modality: "AUDIO", tokenCount: 2 }] } });
+    expect(JSON.stringify(run([counts]))).toContain('"modality":"AUDIO","tokenCount":2');
+  });
+});
+
+describe("a member named for a secret in a failed result", () => {
+  const given: Obj = { password: "an ordinary word", api_key: "x1", token: ["one", "two"], user: "ann", pages: [{ passwd: "abc", page: 2 }], retries: 3, note: null };
+  const shown: Obj = { password: "[removed]", api_key: "[removed]", token: ["[removed]", "[removed]"], user: "ann", pages: [{ passwd: "[removed]", page: 2 }], retries: 3, note: null };
+  it.each<[string, Obj, Obj]>([
+    ["beside the error", { error: "m", ...given }, shown],
+    ["inside another member", { error: "m", rows: [given] }, { rows: [shown] }],
+    ["in what an MCP server gives", { isError: true, content: [], structuredContent: given }, shown],
+  ])("has no value, %s", (_name, response, expected) => {
+    expect(JSON.stringify(run([call, answer(response)]))).toContain(JSON.stringify(expected).slice(1, -1));
+  });
+  it("keeps its value in a result that worked", () => {
+    expect(done(run([call, answer(given)]))["content"]).toEqual([{ type: "data", name: "look", data: given }]);
+  });
+});
+
+describe("an address in a failed result", () => {
+  const PASSWORD = ["pear", "4z8"].join("");
+  it("has no login in it, and what holds a harmless text or a picture stays whole", () => {
+    const picture = `data:image/png;base64,${btoa("\x89PNG\r\n" + "x".repeat(90))}`;
+    const rest = { url: `https://ann:${PASSWORD}@files.example/a`, href: `//ann:${PASSWORD}@files.example/a`, plain: "data:,hello%20you", picture, docs: "https://a.example/@ann/post" };
+    expect(done(run([call, answer({ error: "m", ...rest })]))["content"]).toMatchObject([{ data: { url: "https://[removed]@files.example/a", href: "[removed]", plain: rest.plain, picture, docs: rest.docs } }]);
+  });
+  it("keeps a long harmless text whole, beside another one", () => {
+    const text = "All went well. ".repeat(70_000);
+    const given = { one: `data:text/plain;base64,${btoa(text)}`, two: `data:text/plain,${encodeURIComponent(text)}` };
+    expect(JSON.stringify(run([call, answer({ error: "m", ...given })])).includes(JSON.stringify(given).slice(1, -1))).toBe(true);
   });
 });
 

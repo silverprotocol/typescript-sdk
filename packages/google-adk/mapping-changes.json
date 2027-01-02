@@ -1,5 +1,78 @@
 [
   {
+    "withheld": "A known key and a login in a web address go out in no `title` and no `description` of a question's form any more: `[removed]` stands for it. What an answer brings back or is checked by keeps a known key: `const`, `enum`, `default`, `examples` and the names of the fields.",
+    "first": {
+      "1.0": "1.0.0-rc.38",
+      "0.12": "0.12.40"
+    },
+    "notice": "SP-2027-01-01-7",
+    "usage": "No count changes.",
+    "stored": "a question that you stored keeps its form. Read it with `publicAskSchema()` of `@silverprotocol/core` before you show it again, and change each key and password that you find."
+  },
+  {
+    "withheld": "A known form of a key is taken out of the addresses in a question for a sign-in. The link that the person opens goes out as it was made.",
+    "first": {
+      "1.0": "1.0.0-rc.38",
+      "0.12": "0.12.40"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-01-9",
+    "usage": "No count changes.",
+    "stored": "search the questions for a sign-in that you have stored for a key, take it out, and replace each one that you find."
+  },
+  {
+    "withheld": "A known form of a key in a file, or in a text in the form of a file, in what a failed tool gives back is found in more cases than before, and taken out. The rest of the file stays as it was.",
+    "first": {
+      "1.0": "1.0.0-rc.38",
+      "0.12": "0.12.40"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-01-10",
+    "usage": "No count changes.",
+    "stored": "search the files in the failed results that you have stored for a key, take it out, and replace each one that you find."
+  },
+  {
+    "withheld": "A large file in a failed result no longer keeps back the results of the other tools in the same step. Each result goes out by itself, and the file with its own.",
+    "first": {
+      "1.0": "1.0.0-rc.38",
+      "0.12": "0.12.40"
+    },
+    "notice": "SP-2027-01-01-11",
+    "usage": "No count changes.",
+    "stored": "a step with a large file in a failed result can lack its results. They are in ADK's session."
+  },
+  {
+    "withheld": "In what a failed tool gives back, known forms of keys, a user name and a password in an address, and what signs a download link are found in the names of members, too, and taken out. Two names that then read alike get a number, so no member is lost.",
+    "first": {
+      "1.0": "1.0.0-rc.38",
+      "0.12": "0.12.40"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-01-12",
+    "usage": "No count changes.",
+    "stored": "search the names of members in the failed results that you have stored for a password or a key, take them out, and change each one that you find. A signed link opens its file until it expires."
+  },
+  {
+    "withheld": "A question for an approval whose call can't be shown whole always says so in full. Before, a word of that sentence could be missing, and it then said the opposite.",
+    "first": {
+      "1.0": "1.0.0-rc.38"
+    },
+    "notice": "SP-2027-01-02-1",
+    "usage": "No count changes.",
+    "stored": "a question from 1.0.0-rc.37 that is still open can say the opposite. Take it from `openAsks()` again before anybody answers it. One that 1.0.0-rc.37 asked again with `askAgain()` keeps the wrong sentence in ADK's session: send a no to it, and have the agent ask anew. That is so too if you went back to an 0.12 release with it. For one that was answered with a yes, ADK's session holds the arguments that the call ran with."
+  },
+  {
+    "withheld": "In what a failed tool gives back, a member named for a secret, such as `password`, doesn't keep its value, whatever that looks like. From a tool that worked, it goes out as it came.",
+    "first": {
+      "1.0": "1.0.0-rc.38",
+      "0.12": "0.12.40"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-02-2",
+    "usage": "No count changes.",
+    "stored": "search the failed results that you have stored for members with such names, take their values out, and change each password and key that you find."
+  },
+  {
     "withheld": "A login in a link and a known key go out in no words of a question any more, nor in the same words on the card of ADK's own request: `[removed]` stands there. Other words stay letter for letter, also a signed link to a stored file.",
     "first": {
       "0.12": "0.12.39"

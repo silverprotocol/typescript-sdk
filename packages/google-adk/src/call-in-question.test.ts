@@ -35,6 +35,15 @@ it("the words of ADK's own request for an answer are the same in the question an
   for (const words of ["Pay 12.50 \u20ac to \"Anna & Co.\"?\nIt can't be undone.", "Write to me@a.example at 12:30?"]) expect(ask(words).find((e) => e.type === "tool.args.assembled")).toMatchObject({ input: { message: words } });
 });
 
+it("the link that a person opens to sign in and the words of the permissions stay whole", () => {
+  const open = `https://a.example/authorize?client_id=c&state=${"x1".repeat(20)}`;
+  const scheme = { type: "oauth2", flows: { authorizationCode: { authorizationUrl: open, tokenUrl: "https://a.example/token", scopes: { read: "Read your mail", write: "Write your mail" } } } };
+  const args = { functionCallId: "c", authConfig: { authScheme: scheme, exchangedAuthCredential: { authType: "oauth2", oauth2: { authUri: open } } } };
+  const n = createAdkNormalizer({ invokeId: "x", hostCompletion: true });
+  const out = [event("1", [{ functionCall: { id: "c", name: "open", args: {} } }]), event("2", [{ functionCall: { id: "r", name: "adk_request_credential", args } }], { longRunningToolIds: ["r"] })].flatMap((one) => n.push(one as never));
+  expect(out.find((e) => e.type === "hitl.ask")).toMatchObject({ url: open, metadata: { authConfig: { authScheme: scheme } } });
+});
+
 it("an app's own question about a call whose card lacks a part says so and offers no choice for later calls", () => {
   const nested = (levels: number): unknown => (levels === 0 ? "x" : [nested(levels - 1)]);
   const question = { askId: "mine", kind: "approval", toolCallId: "c", message: "Pay Ann?", grantModes: [{ id: "always", label: "Always" }] };
