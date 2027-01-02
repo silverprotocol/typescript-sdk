@@ -2872,6 +2872,36 @@ describe("a failed result: known forms of keys in its parts", () => {
     const parts = [{ type: "image", data: bytes, mimeType: "image/png" }, { type: "resource", resource: { uri: "file:///a.pdf", mimeType: "application/pdf", blob: bytes } }, { type: "resource", n: 1, note: "all well", list: [true, null] }];
     expect(own({ content: parts, details: {}, structuredContent: { data: bytes } })["content"]).toEqual(toolDone({ content: parts })["content"]);
     expect(own({ content: parts, details: {}, structuredContent: { data: bytes } })["structuredContent"]).toEqual({ data: bytes });
+    const lines = Buffer.from(Uint8Array.from({ length: 3_000 }, (_, i) => (i * 7919) % 251)).toString("base64").replace(/.{76}/g, "$&\r\n");
+    const wrapped = [{ type: "image", data: lines, mimeType: "image/png" }, { type: "resource", resource: { uri: "file:///a.pdf", blob: lines } }];
+    expect(own({ content: wrapped, details: {}, structuredContent: { bytes: lines } })).toMatchObject({ content: toolDone({ content: wrapped })["content"], structuredContent: { bytes: lines } });
+    const addresses = [`data:image/png;base64,${lines.replace(/[\r\n]/g, "")}`, `data:text/plain;base64,${Buffer.from("a note, and no more").toString("base64")}`, "data:text/csv,a%2Cb"];
+    expect(own({ content: addresses.map((a) => text(a)), details: {}, structuredContent: { addresses } })).toMatchObject({ content: addresses.map((a) => text(a)), structuredContent: { addresses } });
+    const inLinks = lines.replace(/[\r\n]/g, "").replaceAll("+", "-").replaceAll("/", "_");
+    const linked = [{ type: "image", data: inLinks, mimeType: "image/png" }];
+    expect(own({ content: linked, details: {}, structuredContent: { blob: inLinks } })).toMatchObject({ content: toolDone({ content: linked })["content"], structuredContent: { blob: inLinks } });
+  });
+
+  it("a long text and a file in lines stay whole, whatever they are called", () => {
+    const words = "all is well, and no more than that. ".repeat(60_000);
+    const lines = Buffer.from(Uint8Array.from({ length: 30_000 }, (_, i) => (i * 7919) % 251)).toString("base64").replace(/.{76}/g, "$&\n");
+    const given = { note: `data:text/plain,${words}`, other: `data:text/plain;base64,${btoa(words)}`, report: lines };
+    expect(own({ content: [text(given.note), text(lines), { type: "new", ...given }], details: {}, structuredContent: given })).toMatchObject({ content: [text(given.note), text(lines), { raw: given }], structuredContent: given });
+  });
+
+  it("what a name calls a secret goes, and a count, a switch and all that stands beside it stay", () => {
+    const given = { ok: false, tries: 3, token: "x", list: [{ password: "y", note: "kept" }, ["id", "password", "name"]], usage: { tokens: 12, secret: null }, user: { passwd: 1234, pin: 1, api_key: "" } };
+    const read = { ok: false, tries: 3, token: "[removed]", list: [{ password: "[removed]", note: "kept" }, ["id", "password", "name"]], usage: { tokens: 12, secret: null }, user: { passwd: "[removed]", pin: 1, api_key: "" } };
+    expect(own({ content: [text("no")], details: {}, structuredContent: given })["structuredContent"]).toEqual(read);
+    expect(toolDone({ content: [text("yes")], structuredContent: given })["structuredContent"]).toEqual(given);
+    const part = own({ content: [{ type: "new", token: "x", note: "kept", n: 1 }], details: {} })["content"];
+    expect(part).toMatchObject([{ raw: { token: "[removed]", note: "kept", n: 1 } }]);
+  });
+
+  it("the names of members stay, in their order and in every depth", () => {
+    const data = { "a b": 1, "": 2, "é/ü": { "x-y": [{ password: null }], "10": "ten" }, "https://a.test/p?q=1": "page", token_count: 5 };
+    const names = (v: unknown): unknown => JSON.parse(JSON.stringify(v));
+    expect(JSON.stringify(own({ content: [{ type: "text", text: "no" }], details: {}, structuredContent: data })["structuredContent"])).toBe(JSON.stringify(names(data)));
   });
 
   it("what a provider signed or sealed stays byte for byte, by its name", () => {

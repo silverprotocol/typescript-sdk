@@ -2,7 +2,7 @@
  * The words of a failure can stand a second time in something that this package passes on without reading it, for example
  * in the metadata of a later reply. They are replaced there too, or the fixed text at the failure would be of no use.
  */
-import { INVALID_REQUEST_TEXT, publicErrorCode, publicErrorText, REQUEST_FAILED, type AgEvent, type JsonValue } from "@silverprotocol/core";
+import { INVALID_REQUEST_TEXT, publicData, publicErrorCode, publicErrorText, type ReadLimit, REQUEST_FAILED, type AgEvent, type JsonValue } from "@silverprotocol/core";
 
 type Obj = { [k: string]: JsonValue };
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -13,6 +13,10 @@ const MOST = 1_000;
 /** Whether the words of a failure are looked for elsewhere. A short word in the form of a code, such as `failed` or
  *  `ECONNREFUSED`, names nothing, and equal ones stand in many places by chance. */
 export const makesCopies = (text: string): boolean => text !== "" && !(/^[A-Za-z0-9_-]{1,24}$/.test(text) && publicErrorCode(text) === text);
+
+/** A text of a failure as it may go out. A `data:` address can hold a file, which stays. `limit`: how much of such ones may be read. */
+export const failureWords = (text: string, limit?: ReadLimit): string =>
+  /^\s*data:/i.test(text) ? publicData(text, limit === undefined ? {} : { limit }) : publicErrorText(text);
 
 /** The words of the failures so far, as they came and as they can go out: without known forms of keys. */
 export class FailureTexts {
@@ -33,7 +37,7 @@ export class FailureTexts {
     if (this.#texts.has(v)) return true;
     if (v === "[removed]" || !(v.includes("[removed]") || v === INVALID_REQUEST_TEXT)) return false;
     for (const [text, read] of this.#texts) {
-      const cleaned = read ?? publicErrorText(text);
+      const cleaned = read ?? failureWords(text);
       if (read === undefined) this.#texts.set(text, cleaned);
       if (cleaned === v) return true;
     }

@@ -67,9 +67,12 @@ import {
   publicErrorCode,
   publicErrorText,
   argumentsReadTheSame,
+  publicFile,
   publicLink,
+  publicNames,
   publicNative,
   publicTitle,
+  publicValues,
   readLimit,
   toJsonValueSafe,
   unreadBlock,
@@ -85,7 +88,7 @@ import { NOT_APPROVED } from "./same-input.js";
 import { isIdOf } from "./wire-id.js";
 import { PI_HOST_ASK, PI_HOST_ASK_END, PI_HOST_CANCELLED, PI_HOST_CLIENT_CALL, PI_HOST_COMPLETE, PI_HOST_DENIED, PI_HOST_ERROR, PI_HOST_INPUT_REPORT, PI_HOST_PROVIDER_EVENT, PI_HOST_STARTED } from "./host-events.js";
 import { hidesArguments, withNotAllShown } from "./not-all-shown.js";
-import { FailureTexts } from "./failure-copies.js";
+import { failureWords, FailureTexts } from "./failure-copies.js";
 import { CallFacts, readProviderEvent, type ProviderFact } from "./provider-events.js";
 
 // ─── public surface ──────────────────────────────────────────────────────────
@@ -394,7 +397,7 @@ function facts(from: { [k: string]: unknown }, keys: readonly string[]): Rec {
 /** A name or an id goes out as it came, but for known forms of keys. Another text under such a name, one with blanks, is read as one that nobody
  *  knows, and an object goes out only with `carryOriginal`. Not for signatures: Pi keeps a whole record of OpenAI in one, with spaces. */
 function word(v: JsonValue, carry: Carry, limit: ReadLimit, left: LeftOut = { any: false }): JsonValue {
-  if (typeof v === "string" && !/\s/.test(v)) return once("text", v, publicErrorText);
+  if (typeof v === "string" && !/\s/.test(v)) return once("text", v, (x) => failureWords(x));
   const read = (): JsonValue => publicNative(withoutOwn(v, carry, left), { carryErrorText: carry.carryErrorText, limit });
   return typeof v === "string" && !/^\s*data:/i.test(v) ? once("word", v, read) : read(); // a `data:` text counts toward the limit each time
 }
@@ -476,7 +479,7 @@ function projectMessage(m: unknown, carry: Carry, limit: ReadLimit): Rec {
   if (out["errorMessage"] !== undefined) out["errorMessage"] = why === "" ? "" : wordsOf(why, carry.carryErrorText);
   // The provider's word for why it stopped: a reason, not an error text, so it stays.
   // {@link word} hands back as it came what looks like bytes. Here that is read too.
-  if (typeof out["rawStopReason"] === "string") out["rawStopReason"] = once("text", out["rawStopReason"], publicErrorText);
+  if (typeof out["rawStopReason"] === "string") out["rawStopReason"] = once("text", out["rawStopReason"], (x) => failureWords(x));
   if (Array.isArray(out["content"])) out["content"] = out["content"].map((c) => withArgumentsError(c, carry.carryErrorText));
   if (carry.carryDiagnostics && Array.isArray(m["diagnostics"])) {
     // Type and code only: the rest can hold a URL, a response body or a stack.
@@ -580,7 +583,7 @@ function read(e: unknown, signal: { readonly aborted: boolean } | undefined, car
     default: {
       if (!KNOWN.has(type)) return { type: "", kind: type };
       const native = rec(withoutInternal(withoutPrivate(json(isError(e) ? hostMembers(e, carry.carryErrorText) : e, carry.carryErrorText)))) ?? {};
-      if (type === PI_HOST_ERROR && typeof native["message"] === "string") native["message"] = publicErrorText(native["message"]);
+      if (type === PI_HOST_ERROR && typeof native["message"] === "string") native["message"] = failureWords(native["message"]);
       return native;
     }
   }
@@ -635,7 +638,7 @@ function once<T extends JsonValue>(kind: string, v: T, read: (v: T) => JsonValue
 }
 
 /** A failure's text that Pi or a provider worded, as clients may read it. */
-const wordsOf = (text: unknown, carry: boolean): string => (carry && typeof text === "string" && text !== "" ? (once("text", text, publicErrorText) as string) : REQUEST_FAILED);
+const wordsOf = (text: unknown, carry: boolean): string => (carry && typeof text === "string" && text !== "" ? (once("text", text, (x) => failureWords(x)) as string) : REQUEST_FAILED);
 
 /** The member of a projected failure that keeps a content whose author Pi does not
  *  name. The normalizer uses it only when the app says that it refused the call, and
@@ -659,45 +662,57 @@ const OF_A_LOGIN = /(?:password|passwd|passphrase|secret|token|credentials?|cook
 /** A name alone proves nothing: the value has to look sealed too, and to be no key. A longer one can hold the form of a key by chance. */
 const goesBack = (name: string, v: string): boolean =>
   SEALED.test(name) && !OF_A_LOGIN.test(name) && /^[\w+/=-]+$/.test(v) && (v.length > 300 || publicErrorText(v.replace(/={1,2}$/, "")) !== "[removed]");
-/** The bytes of a file. */
-const isBytes = (name: string, v: string): boolean => /^(?:data|blob|bytes)$/.test(name) && /^[A-Za-z0-9+/=\r\n]{64,}$/.test(v);
-
 /** `now`, the cleaned copy of `was`, with each such text in its place unchanged. */
 function withSeals(was: JsonValue, now: JsonValue): JsonValue {
   if (Array.isArray(was) && Array.isArray(now)) return now.map((x, i) => (i < was.length ? withSeals(was[i]!, x) : x));
   const [before, after] = [rec(was), rec(now)];
   if (before === undefined || after === undefined) return now;
   const out: Rec = { ...after };
+  const [nameOf, valueOf] = [publicNames(before, { failure: true }), publicValues(before)];
   for (const [k, x] of Object.entries(before)) {
     const y = Object.hasOwn(after, k) ? after[k] : undefined;
-    if (typeof x === "string" && goesBack(k, x)) out[k] = x;
-    else if (SEALED.test(k) && typeof y === "string") out[k] = publicErrorText(y); // no sealed one
+    if (typeof x === "string" && goesBack(k, x) && nameOf(k) === k && valueOf(k, x) === x) out[k] = x;
+    else if (SEALED.test(k) && typeof y === "string") out[k] = failureWords(y); // no sealed one
     else if (y !== undefined) out[k] = withSeals(x, y);
   }
   return out;
 }
 
+/** What a failed tool gave is the tool's: none of it goes for its size. */
+const noLimit = (): ReadLimit => ({ left: Number.MAX_SAFE_INTEGER });
+
 /** The content of a failed result. Every part of it: one that goes out whole can repeat the failure too. */
 const cleanContent = (content: JsonValue | undefined): JsonValue => (content === undefined ? [] : once("content", content, readContent));
 function readContent(content: JsonValue): JsonValue {
-  if (typeof content === "string") return publicErrorText(content);
-  const limit = readLimit(); // one for all parts
+  if (typeof content === "string") return cleanText(content);
   return arr(content).map((c): JsonValue => {
     const b = rec(c);
-    if (b?.["type"] === "text" && typeof b["text"] === "string") return { ...b, text: publicErrorText(b["text"]), ...(typeof b["textSignature"] === "string" ? { textSignature: cleanMember("textSignature", b["textSignature"]) } : {}) };
-    if (b?.["type"] === "image" && typeof b["data"] === "string" && typeof b["mimeType"] === "string") return c; // only its bytes go out
+    if (b?.["type"] === "text" && typeof b["text"] === "string") return { ...b, text: cleanText(b["text"]), ...(typeof b["textSignature"] === "string" ? { textSignature: cleanMember("textSignature", b["textSignature"]) } : {}) };
+    if (b?.["type"] === "image" && typeof b["data"] === "string" && typeof b["mimeType"] === "string") return { ...b, ...cleanPicture(b) };
     // The caller decides whether the words go out. Each text is read as the words of a failure, a link too: its signature opens the file.
-    return withSeals(c, cleanTexts(publicNative(c, { carryErrorText: true, limit })));
+    return withSeals(c, cleanTexts(publicNative(c, { carryErrorText: true, limit: noLimit() })));
   });
 }
 
-const cleanMember = (name: string, v: string): string => (goesBack(name, v) || isBytes(name, v) ? v : publicErrorText(v));
+/** The two members of a picture, as they may go out. */
+const cleanPicture = (b: Rec): Rec => Object.fromEntries(["data", "mimeType"].flatMap((k) => (typeof b[k] === "string" ? [[k, cleanMember(k, b[k])]] : [])));
 
-/** Every text in `v`, at any depth, but for what goes back and for bytes. */
+/** The members that hold the bytes of a file. Another text of one is read as any. */
+const HOLDS_A_FILE = /^(?:data|blob|bytes)$/;
+const cleanMember = (name: string, v: string): string => (goesBack(name, v) ? v : cleanText(v, HOLDS_A_FILE.test(name)));
+/** A text that a failed tool gave, or the bytes of a file. */
+const cleanText = (v: string, isFile = false): string => publicFile(v, isFile) ?? failureWords(v, noLimit());
+
+/** Every text in `v`, at any depth, the names of members too, but for what goes back and for bytes. */
 function cleanTexts(v: JsonValue): JsonValue {
-  if (typeof v === "string") return publicErrorText(v);
+  if (typeof v === "string") return cleanText(v);
   if (Array.isArray(v)) return v.map(cleanTexts);
-  return isObj(v) ? Object.fromEntries(Object.entries(v as Rec).map(([k, x]) => [k, typeof x === "string" ? cleanMember(k, x) : cleanTexts(x)])) : v;
+  if (!isObj(v)) return v;
+  const [nameOf, valueOf] = [publicNames(v, { failure: true }), publicValues(v)];
+  return Object.fromEntries(Object.entries(v as Rec).map(([k, given]) => {
+    const x = valueOf(k, given);
+    return [nameOf(k), typeof x === "string" ? cleanMember(k, x) : cleanTexts(x)];
+  }));
 }
 
 /** What Pi says in the same words each time, so it names nothing. */
@@ -948,7 +963,7 @@ function rawFinish(api: string, raw: string): AgFinishReason | undefined {
 }
 
 /** A picture in a reply: the members that Pi declares, and only where they hold bytes and a type. */
-const picture = (c: Rec): Rec => ({ type: "image", ...pick(c, [...(/^[^ \t]+$/.test(str(c["data"]) ?? "") ? ["data"] : []), ...(/^\S+$/.test(str(c["mimeType"]) ?? "") ? ["mimeType"] : [])]) });
+const picture = (c: Rec): Rec => ({ type: "image", ...cleanPicture(pick(c, [...(/^[^ \t]+$/.test(str(c["data"]) ?? "") ? ["data"] : []), ...(/^\S+$/.test(str(c["mimeType"]) ?? "") ? ["mimeType"] : [])])) });
 
 /** A part with no typed block. One of a kind that Pi declares goes out as it is, any other as a notice. */
 function rawBlock(c: JsonValue, carry: Carry, limit: ReadLimit, left: LeftOut): AgBlock {

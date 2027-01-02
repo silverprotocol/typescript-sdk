@@ -1,5 +1,53 @@
 [
   {
+    "withheld": "In the data of a failed tool, a text or a list of texts doesn't go out any more where the name of its member says that it is a secret, such as `password`, `api_key` or `token`. A number doesn't either where the name is one for a password, but for 0 and 1. That holds for an ordinary word, too.",
+    "first": {
+      "1.0": "1.0.0-rc.38"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-02-2",
+    "usage": "No count changes.",
+    "stored": "look in the stored results of failed tools for members with such names, take their values out, and change each password, key and token that you find."
+  },
+  {
+    "withheld": "In what a failed tool gives, and in what clients get of a model's reply, known keys, passwords and logins are found in more cases than before. `[removed]` stands for what is found.",
+    "first": {
+      "1.0": "1.0.0-rc.38"
+    },
+    "notice": "SP-2027-01-01-10",
+    "usage": "No count changes.",
+    "stored": "look in the stored results of failed tools and in stored replies for passwords and keys, take them out, and change each one that you find."
+  },
+  {
+    "withheld": "In an address of a sign-in question that no person opens, and in an address in the `metadata` of a question, a known key doesn't go out any more.",
+    "first": {
+      "1.0": "1.0.0-rc.38"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-01-9",
+    "usage": "No count changes.",
+    "stored": "look at the addresses in the `authConfig` and the `metadata` of stored questions, take such a key out, and change it."
+  },
+  {
+    "withheld": "Known keys and logins are found in the names of members, too, in a failed result and in a provider's own data. So is the signature of a link in a failed result. Where two names read alike then, the second one gets a number.",
+    "first": {
+      "1.0": "1.0.0-rc.38"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-01-12",
+    "usage": "No count changes.",
+    "stored": "look at the names of members in the stored results of failed tools, take such a key, login or signature out, and change each key and login."
+  },
+  {
+    "withheld": "A known key goes out in no `title` and no `description` of a question's form any more: `[removed]` stands for it. What an answer brings back or is checked by keeps a known key: `const`, `enum`, `default`, `examples` and the names of the fields.",
+    "first": {
+      "1.0": "1.0.0-rc.38"
+    },
+    "notice": "SP-2027-01-01-7",
+    "usage": "No count changes.",
+    "stored": "a question that you stored keeps its form. Read its `schema` with `publicAskSchema()` of `@silverprotocol/core` before you show it again, and change each key that you find."
+  },
+  {
     "withheld": "A known key, such as an API key, goes out in no words of a question any more, its `message`, its `reason` and what its choices say: `[removed]` stands for it, so a person sees that something stood there. Other words stay letter for letter, also a signed link to a stored file.",
     "first": {
       "1.0": "1.0.0-rc.37"

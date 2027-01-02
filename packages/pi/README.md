@@ -192,14 +192,18 @@ same in the two loops of the first example.
 **A yes without a `reply`, or with `null` as one, is refused for `text`, `form` and `choice`:** it doesn't say what the person wrote or chose. The question stays open. For a
 `choice` with `choices` the code is `malformed`, else `reply-not-applicable`. A no needs no `reply`.
 
+**Tell an answer to a form by its value, not by its title:** in a title or a description, `[removed]` can stand for a part. An
+address with a user name and a password is cut in a form's values and in the names of its fields, too, so don't use one there.
+
 If the kind isn't `approval`, the call doesn't run after the answer: the answer is its result, and the model reads it. Any other
 `kind` is an error in your report: nobody is asked, and the run closes as if you had asked nothing. **Always name the call,** with `toolCallId`. Without it the
 card of the parked call shows an error while the person is still being asked.
 
 **The address of a question** goes out only if it is a web address (`https:` or `http:`) without a user name or a password in
-it, because a client puts it behind a button. With any other, the question goes out without `url`, and that address is taken
-out of the question's other texts and its `metadata` too. Any other address of the question that has a user name or a
-password in it is taken out whole.
+it, because a client puts it behind a button. **A link that the person has to open belongs there,** not into the words of the
+question: in those, `[removed]` can stand for a part of it, and it doesn't open then. With any other address, the question
+goes out without `url`, and that address is taken out of the question's other texts and its `metadata` too. Any other address
+of the question that has a user name or a password in it is taken out whole.
 
 **To offer "once" and "always",** give the normalizer the option `grantModes`, and make the converter with `grantModes: true`.
 [Core's README](https://github.com/silverprotocol/typescript-sdk/tree/main/packages/core#once-or-always-the-modes-of-an-approval)
@@ -1006,8 +1010,10 @@ gateway repeats it in its error.
 your own `content` with it. Otherwise the text of the failure stays in the result and goes out
 like any other result.
 
-**Only error texts are covered.** What a tool that worked returns, and what you put into a
-question or a custom message, is sent as it is. Never put an error object into
+**What a tool that worked returns, and what you put into a custom message, is sent as it is.** In a
+question, known forms of keys are removed from its words and from the addresses in its `authConfig`. They stay in a link that the person
+opens, and in the values of a form and the names of its fields. **What your app puts into a question's `metadata` goes to every client:** only logins
+and keys in addresses are taken out, a key only where the address stands alone. Never put an error object into
 `structuredContent`, a question or a custom message: clients would get its name and code, but
 not the reason, and a copy of it that you made yourself can hold more than its message says.
 When you report an error that your code caught, send your own text, not the error's message.
@@ -1037,8 +1043,9 @@ doesn't know, and an event can come too late. Your clients then get a notice, ne
   A tool that passes on somebody else's data should clean it itself. Or take out what a client must not see in Pi's
   `afterToolCall` hook, or put it into `details`, which never goes out.
 - **If the tool marked its result as failed,** the parts go out too, but without the forms of keys and passwords that this
-  package knows. A download link with a signature loses it, and no longer opens the file. If the tool threw, clients get the fixed
-  text instead.
+  package knows. A download link with a signature loses it, and no longer opens the file. Where the name of a member says that
+  it is a secret, such as `password` or `token`, a text there goes, also an ordinary word. If the tool threw, clients get the fixed
+  text instead. With `carryOriginal`, a signed link that stands beside the parts can stay whole.
 - **A new member inside something that Pi declares,** for example in a reply's `usage`, is told by its
   name alone: `"unit": "member"`, `"name": "usage.new_count"`. It never goes out beside the others.
   The same goes for an object where Pi declares a name, or a text where it declares a number: that has the
@@ -1078,7 +1085,8 @@ doesn't know, and an event can come too late. Your clients then get a notice, ne
   keep out are missing there too. A value that would need a replacement text is left out. An
   object that looks like an error keeps only its codes, type and name, and with
   `carryErrorText: true` its message; all its other members are missing. A password or key in
-  another form can still be in the original.
+  another form can still be in the original. **So can a signed download link, whole,** also
+  beside the result of a failed tool: every client can open the file then, for as long as the link works.
 - **There is a size at which a text is left out:** one inside a `data:` address, such as
   `data:text/plain,…`. It has to be read for keys, and all of them in one event share a limit of a
   million characters, which the original can use up twice as fast. Of three with 240,000 characters
@@ -1112,7 +1120,8 @@ function's second argument is always `undefined`.
 
 **A link inside an MCP result** (a `resource_link` part with a `uri`) goes out as a `resource-link` block, if your tool hands it to Pi as it came.
 What the block has no place for, such as `icons`, stands in a `provider-raw` block right behind it. **The address of a tool that worked goes out as it is,** also with a key or a signature in it,
-and every client of the stream can use it. From a failed result, known forms of keys are taken out.
+and every client of the stream can use it. From a failed result, known forms of keys are taken out. A very short file in it can read like one by
+chance, and then loses a piece.
 
 **Take such a part out of what the model gets,** or a request can fail: with Amazon Bedrock Pi can't build it, and as the part stays in Pi's messages,
 the later requests of that conversation fail too. With Claude, a picture beside the part makes a request that holds a picture without data. The model doesn't
@@ -1193,6 +1202,11 @@ What this package sends in another way than an earlier version did, for the same
 before and after are in `mapping-changes.json`.
 
 <!-- mapping changes: begin -->
+- **1.0.0-rc.38 (1.0): In the data of a failed tool, a text or a list of texts doesn't go out any more where the name of its member says that it is a secret, such as `password`, `api_key` or `token`. A number doesn't either where the name is one for a password, but for 0 and 1. That holds for an ordinary word, too.** In its place stands “[removed]”. Security notice: SP-2027-01-02-2. No count changes. Events and messages you stored before: look in the stored results of failed tools for members with such names, take their values out, and change each password, key and token that you find.
+- **1.0.0-rc.38 (1.0): In what a failed tool gives, and in what clients get of a model's reply, known keys, passwords and logins are found in more cases than before. `[removed]` stands for what is found.** Security notice: SP-2027-01-01-10. No count changes. Events and messages you stored before: look in the stored results of failed tools and in stored replies for passwords and keys, take them out, and change each one that you find.
+- **1.0.0-rc.38 (1.0): In an address of a sign-in question that no person opens, and in an address in the `metadata` of a question, a known key doesn't go out any more.** In its place stands “[removed]”. Security notice: SP-2027-01-01-9. No count changes. Events and messages you stored before: look at the addresses in the `authConfig` and the `metadata` of stored questions, take such a key out, and change it.
+- **1.0.0-rc.38 (1.0): Known keys and logins are found in the names of members, too, in a failed result and in a provider's own data. So is the signature of a link in a failed result. Where two names read alike then, the second one gets a number.** In its place stands “[removed]”. Security notice: SP-2027-01-01-12. No count changes. Events and messages you stored before: look at the names of members in the stored results of failed tools, take such a key, login or signature out, and change each key and login.
+- **1.0.0-rc.38 (1.0): A known key goes out in no `title` and no `description` of a question's form any more: `[removed]` stands for it. What an answer brings back or is checked by keeps a known key: `const`, `enum`, `default`, `examples` and the names of the fields.** Security notice: SP-2027-01-01-7. No count changes. Events and messages you stored before: a question that you stored keeps its form. Read its `schema` with `publicAskSchema()` of `@silverprotocol/core` before you show it again, and change each key that you find.
 - **1.0.0-rc.37 (1.0): A known key, such as an API key, goes out in no words of a question any more, its `message`, its `reason` and what its choices say: `[removed]` stands for it, so a person sees that something stood there. Other words stay letter for letter, also a signed link to a stored file.** Security notice: SP-2027-01-01-7. No count changes. Events and messages you stored before: a question that you stored keeps its words. Clean them with `publicAskText()` of `@silverprotocol/core` before you show them again.
 - **1.0.0-rc.37 (1.0): A question for an approval that says that not all details of its call can be shown has no `grantModes`, also with the option of that name: it takes a plain yes or a no.** Security notice: SP-2026-12-30-4. No count changes. Events and messages you stored before: a question that you stored with modes keeps them, and a yes to it names one. To have it without them, end the pause with a stop and let it come again.
 - **1.0.0-rc.37 (1.0): In the address of a source or a citation, passwords and keys are found in more cases than before, and a title that is nothing but a link is read in the same way. `[removed]` stands for what is found, now and then also for a value that was harmless.** Security notice: SP-2027-01-01-4. No count changes. Events and messages you stored before: search the addresses and titles of stored sources and citations for links with a user name, a password or a key in them, take it out, and change each password and key that you find.
