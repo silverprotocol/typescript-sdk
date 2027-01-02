@@ -1,5 +1,5 @@
 /** What this package adds to core's rules for known forms of keys (publicErrorText). Clients get the reason of a failure without them. */
-import { publicErrorCode, publicErrorObject, publicErrorText, publicLink, publicNative, publicTitle, type JsonValue, type ReadLimit } from "@silverprotocol/core";
+import { publicErrorCode, publicErrorObject, publicData, publicErrorText, publicFile, publicLink, publicNames, publicNative, publicTitle, publicValues, type JsonValue, type ReadLimit } from "@silverprotocol/core";
 
 /** This package's own words for a file that could not be loaded. */
 export const downloadFailed = (status: number | undefined): string => (status === undefined ? "Failed to download a file" : `Failed to download a file: HTTP ${status}`);
@@ -46,8 +46,8 @@ function withSeals(was: JsonValue, now: JsonValue): JsonValue {
   }
   return out;
 }
-/** Known forms of keys, and what its name alone says to be a credential. */
-const withoutSecrets = (v: JsonValue): JsonValue => withSeals(v, publicNative(v));
+/** A failure without known forms of keys, what opens a link, and what its name alone says to be a credential. */
+const withoutSecrets = (v: JsonValue): JsonValue => failedProgram(withSeals(v, publicNative(v)));
 const isNone = (v: JsonValue | undefined): boolean => v === undefined || v === null || v === false || v === "";
 /** A program that the provider ran and that failed: by its exit code (Anthropic, OpenAI) or its outcome (OpenAI, Google). */
 function programFailed({ return_code: code, outcome }: Obj): boolean {
@@ -55,13 +55,34 @@ function programFailed({ return_code: code, outcome }: Obj): boolean {
   if (isObj(outcome)) return outcome["type"] === "timeout" || (typeof outcome["exitCode"] === "number" && outcome["exitCode"] !== 0);
   return outcome === "OUTCOME_FAILED" || outcome === "OUTCOME_DEADLINE_EXCEEDED";
 }
-/** What it printed is its own answer and stays, without known forms of keys. So does a text that only has the name of a sealed one. */
-function printed(v: Obj): Obj {
-  const read = (x: JsonValue, name = ""): JsonValue =>
-    typeof x === "string" ? (goesBack(name) && !looksSealed(name, x) ? publicErrorText(x) : x)
-    : Array.isArray(x) ? x.map((one) => read(one, name))
-    : isObj(x) ? Object.fromEntries(Object.entries(x).map(([k, one]) => [k, read(one, k)])) : x;
-  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, /^(?:stdout|stderr|output)$/.test(k) && typeof x === "string" ? publicErrorText(x) : read(x, k)]));
+const REMOVED = "[removed]";
+/** What a failed tool gave is the tool's: none of it goes for its size. */
+const noLimit = (): ReadLimit => ({ left: Number.MAX_SAFE_INTEGER });
+/** What the name of a member alone decides about its value. Core's `publicValues` is the rule for what a failed tool gave back. */
+type ByName = (members: Obj) => (name: string, value: JsonValue) => JsonValue;
+/** The name decides nothing. */
+export const anyName: ByName = () => (_, value) => value;
+/** For an error that is no tool's: core's rule for a provider's data, which leaves an ordinary word such as `token: "expired"`. */
+const providerNames: ByName = () => (name, value) => {
+  const tried = typeof value === "object" && value !== null ? "x" : value;
+  const [read] = Object.values(publicNative({ [name]: tried }, { limit: noLimit() }) as Obj);
+  return read === undefined || read === REMOVED ? REMOVED : value;
+};
+/** Each member of an object by `read`, its name by core's rule for names. `failure`: in what a failed call left. */
+function members(v: Obj, read: (name: string, x: JsonValue) => JsonValue, failure = false, byName: ByName = failure ? publicValues : anyName): Obj {
+  const nameOf = publicNames(v, { failure });
+  const valueOf = byName(v);
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [nameOf(k), read(k, valueOf(k, x))]));
+}
+/** A text in a failure, under `name`: without known forms of keys and without what opens a link. The bytes of a file stay. A `data:`
+ *  address is core's to read, whole: it can hold a file or a text. */
+const failedText = (v: string, name: string): string =>
+  /^\s*data:/i.test(v) ? publicData(v, { limit: noLimit() }) : (publicFile(v, name === "data" || name === "blob") ?? publicErrorText(v));
+/** What a failed program gave is its own answer and stays, each text and each name read as in any failure. So does a sealed value. */
+function failedProgram(v: JsonValue, name = ""): JsonValue {
+  if (typeof v === "string") return looksSealed(name, v) ? v : failedText(v, name);
+  if (Array.isArray(v)) return v.map((x) => failedProgram(x, name));
+  return isObj(v) ? members(v, (k, x) => failedProgram(x, k), true) : v;
 }
 
 /** A result that says itself that it is a failure: as MCP and the providers mark one, or by its `error`. Not every provider's
@@ -70,30 +91,28 @@ function ownFailure(v: JsonValue): JsonValue {
   if (!isObj(v)) return v;
   if (v["isError"] === true || v["is_error"] === true || (typeof v["type"] === "string" && /(?:^|_)error$/.test(v["type"]))) return withoutSecrets(v);
   if (!isNone(v["error"])) return { ...v, error: withoutSecrets(v["error"]!) };
-  if (programFailed(v)) return printed(v);
-  return Array.isArray(v["output"]) ? { ...v, output: v["output"].map((one) => (isObj(one) && programFailed(one) ? printed(one) : one)) } : v;
+  if (programFailed(v)) return failedProgram(v);
+  return Array.isArray(v["output"]) ? { ...v, output: v["output"].map((one) => (isObj(one) && programFailed(one) ? failedProgram(one) : one)) } : v;
 }
 
-/** What a tool server returned as its failure is its own answer: it stays, with known forms of keys taken out of every text. */
-export function cleanedResult(v: JsonValue): JsonValue {
-  if (typeof v === "string") return publicErrorText(v);
-  if (Array.isArray(v)) return v.map(cleanedResult);
-  if (typeof v !== "object" || v === null) return v;
-  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cleanedResult(x)]));
+/** What a tool server returned as its failure is its own answer: it stays, with known forms of keys taken out of every text, and
+ *  each value whose name says that it is a secret. `byName`: for what is no tool's. */
+export function cleanedResult(v: JsonValue, byName: ByName = publicValues, name = ""): JsonValue {
+  if (typeof v === "string") return failedText(v, name);
+  if (Array.isArray(v)) return v.map((x) => cleanedResult(x, byName, name));
+  return isObj(v) ? members(v, (k, x) => cleanedResult(x, byName, k), true, byName) : v;
 }
-
-const REMOVED = "[removed]";
 
 /**
  * The provider's own answer, which the app turned on (`includeRawChunks`), cleaned only where it can repeat the request: known
- * forms of keys in an error, and a tool server's address, authorization and headers. All else is the provider's content, the
+ * forms of keys and named passwords in an error, and a tool server's address, authorization and headers. All else is the provider's content, the
  * model's own words among it, and stays byte for byte.
  */
 export function cleanedRaw(v: JsonValue): JsonValue {
   if (Array.isArray(v)) return v.map(cleanedRaw);
   if (!isObj(v)) return v;
-  if (v["type"] === "error") return cleanedResult(v);
-  const out = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, saysError(k) ? cleanedResult(x) : cleanedRaw(x)]));
+  if (v["type"] === "error") return cleanedResult(v, providerNames);
+  const out = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, saysError(k) ? cleanedResult(x, providerNames) : cleanedRaw(x)]));
   if (v["type"] !== "mcp") return out;
   // In any other form than the usual one they go whole.
   const { authorization, headers, server_url: address } = v;
@@ -136,7 +155,7 @@ export function withoutKnownKeys(v: JsonValue, limit: ReadLimit): JsonValue {
   if (Array.isArray(v)) return v.map((x) => withoutKnownKeys(x, limit));
   if (isObj(v)) {
     const quotes = isCitation(v);
-    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, quotes && LINKS.has(k) && typeof x === "string" ? linkOf(x, limit) : quotes && NAMES.has(k) && typeof x === "string" ? publicName(x, v["url"] ?? v["source"], limit) : (quotes && QUOTES.has(k) && typeof x === "string") || isSealed(k, v) ? x : withoutKnownKeys(x, limit)]));
+    return members(v, (k, x) => (quotes && LINKS.has(k) && typeof x === "string" ? linkOf(x, limit) : quotes && NAMES.has(k) && typeof x === "string" ? publicName(x, v["url"] ?? v["source"], limit) : (quotes && QUOTES.has(k) && typeof x === "string") || isSealed(k, v) ? x : withoutKnownKeys(x, limit)));
   }
   return typeof v !== "string" ? v : publicNative(v, { limit });
 }
@@ -158,10 +177,10 @@ const FRAMES: { readonly [type: string]: Content } = {
 /** Such a frame without known forms of keys in what the provider or the SDK wrote: its metadata, and any member not named above. */
 export function withoutKnownKeysInFrame(frame: JsonValue, limit: ReadLimit): JsonValue {
   const read = (v: JsonValue, content: Content): JsonValue =>
-    !isObj(v) ? withoutKnownKeys(v, limit) : Object.fromEntries(Object.entries(v).map(([k, x]) => {
+    !isObj(v) ? withoutKnownKeys(v, limit) : members(v, (k, x) => {
       const known = Object.hasOwn(content, k) ? content[k] : undefined;
-      return [k, known === "link" || known === "name" ? (typeof x === "string" ? known === "link" ? linkOf(x, limit) : publicName(x, v["url"], limit) : withoutKnownKeys(x, limit)) : known === true ? x : known === undefined ? withoutKnownKeys(x, limit) : read(x, known)];
-    }));
+      return known === "link" || known === "name" ? (typeof x === "string" ? known === "link" ? linkOf(x, limit) : publicName(x, v["url"], limit) : withoutKnownKeys(x, limit)) : known === true ? x : known === undefined ? withoutKnownKeys(x, limit) : read(x, known);
+    });
   const type = isObj(frame) ? frame["type"] : undefined;
   return typeof type === "string" && Object.hasOwn(FRAMES, type) ? read(frame, FRAMES[type]!) : frame;
 }

@@ -135,7 +135,7 @@
 import type { AgEvent, AgFinishReason, AgOpaque, AgOpaqueKind, AgPausedAsk, JsonValue, Normalizer, ReadLimit } from "@silverprotocol/core";
 import { writtenRequest } from "./same-request.js";
 import { AgProviderMeta, AgUsage, StreamAssembler, publicErrorCode, publicErrorObject, publicAskText, publicErrorText, sameArguments, readLimit, toJsonValueSafe } from "@silverprotocol/core";
-import { cleanedRaw, cleanedResult, downloadFailed, saysError, unreadable, codeOf, withoutKeysInFailure, withoutKnownKeys, withoutKnownKeysInFrame, withoutProtoKeys, withoutSignedRequests } from "./failure-text.js";
+import { anyName, cleanedRaw, cleanedResult, downloadFailed, saysError, unreadable, codeOf, withoutKeysInFailure, withoutKnownKeys, withoutKnownKeysInFrame, withoutProtoKeys, withoutSignedRequests } from "./failure-text.js";
 import { hidesArguments, NOT_ALL_SHOWN } from "./not-shown.js";
 
 // ─── host-boundary sentinel (error arm C) ────────────────────────────────────
@@ -846,7 +846,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         a.openMessage({ id: msgId, role: "assistant", turnId: t, threadId, stepId });
         const warnings = part["warnings"];
         if (Array.isArray(warnings) && warnings.length > 0) {
-          a.emitExt(EXT_VENDOR, "warnings", { stepId, warnings: cleanedResult(withoutCreditTokens(safeJson(warnings))) });
+          a.emitExt(EXT_VENDOR, "warnings", { stepId, warnings: cleanedResult(withoutCreditTokens(safeJson(warnings)), anyName) });
         }
         return;
       }

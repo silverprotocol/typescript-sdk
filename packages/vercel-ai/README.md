@@ -212,6 +212,9 @@ reason as the SDK or the provider wrote it,** without known forms of keys and pa
 key that has no known form stays. In 1.0, clients get a fixed text instead, unless you turn
 the reasons on. The words of a question for an approval, and those with which your app or a
 person refused a call, go out in both, without known forms of keys and passwords, too.
+Don't put a link that works once, such as one to sign in, into these words: its code can
+read like a key, and then `[removed]` stands for it, and the link doesn't open. Show it
+beside the question, from your own server.
 
 A broken connection can make the SDK's loop itself throw. Then close the turn with a text of
 your own:
@@ -242,16 +245,22 @@ agEvents.push(...n.flush());
 - **The total at a good end is the SDK's own.** It counts a number that a step doesn't report as 0;
   each step's own numbers are on its `message.end`. For an error that you report the SDK gives no
   total, so this package makes the sum and leaves such a number out.
+- **What your own tool returns goes out as it came, also where it says that it failed.** Only the
+  error of a tool that throws is read for known forms of keys and passwords. So return nothing that
+  a client must not have.
 - **A tool that the provider runs can fail without the SDK saying so.** Its result then counts as a
-  success. If the result says itself that it failed (`isError` or `is_error` is `true`, or its `type`
-  ends in `error`), known forms of keys and named passwords are taken out of it. If it only has an
-  `error`, they are taken out of what stands there, and nothing beside it is changed. Out of what a
-  failed program printed, known forms of keys are taken. Some versions of a provider's package pass
-  a failure on without any sign, and it goes out as it is: `@ai-sdk/google` before 4.0.138, with the Interactions API. For ai 6 no
+  success. If the result says itself that it failed (`isError` or `is_error` is `true`, or its
+  `type` ends in `error`), known forms of keys and what signs a link to a file are taken out of it,
+  and each value that its name says to be a secret: under `password`, `api_key`, `token`, `secret`
+  and the like, `[removed]` stands for a text, also for an ordinary word. If it only has an `error`,
+  all that is taken out of what stands there, and nothing beside it is changed. Out of all that a
+  failed program gave, and a tool server's failed result, it is taken, too. Some versions of a provider's package pass a failure on without any sign,
+  and it goes out as it is: `@ai-sdk/google` before 4.0.138, with the Interactions API. For ai 6 no
   version has the repair yet. So keep the providers' packages up to date.
 
 **Known forms of keys are removed from what a provider or the SDK writes beside the answer,**
-such as the metadata of a text or the details of a refusal. Not from what a later request has
+such as the metadata of a text or the details of a refusal. Such a key, and a
+login in an address, goes from the name of a member, too. Not from what a later request has
 to return unchanged: a signature, a sealed value, a quote in a citation. Nor from the
 ids by which calls, texts and messages are found, or from content: what the model, a tool, a page
 or your app wrote. A provider's id with such a key in it is left out whole. The address of
@@ -271,8 +280,9 @@ for one, repeats its `instructions` and your tools.
 
 - **Send `{ type, seq }` in the place of such an event.** Do not leave it out: a missing
   event leaves a gap in `seq`, and the client stops updating until it gets a snapshot.
-- **Only what can repeat your request is cleaned:** known forms of keys in an error, and the
-  authorization and headers of an MCP server's settings. The rest is as the provider sent
+- **Only what can repeat your request is cleaned:** known forms of keys in an error, and there the
+  value under a name such as `password` or `api_key`, and the authorization and headers of an MCP
+  server's settings. The rest is as the provider sent
   it, so a login or a key that the model, a tool or a page writes stays in, also in an address.
 
 ### If you turn on `streamRetries`
