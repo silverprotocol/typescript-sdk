@@ -1,5 +1,53 @@
 [
   {
+    "withheld": "In a failed result of a tool that a tool server or the provider ran, a value goes out no more that its name says to be a secret, such as `password`, `api_key` or `token`: `[removed]` stands for it, also for an ordinary word.",
+    "first": {
+      "1.0": "1.0.0-rc.38",
+      "0.12": "0.12.40"
+    },
+    "notice": "SP-2027-01-02-2",
+    "usage": "No count changes.",
+    "stored": "they keep the value. Look through the failed results in them before you send them to a client again, and change each password and key that you find."
+  },
+  {
+    "withheld": "A known key and a login in a web address go out in no `title` and no `description` of a question's form any more: `[removed]` stands for it. What an answer brings back or is checked by keeps a known key: `const`, `enum`, `default`, `examples` and the names of the fields. A login stays there only in a form of your `questionTools`.",
+    "first": {
+      "1.0": "1.0.0-rc.38"
+    },
+    "notice": "SP-2027-01-01-7",
+    "usage": "No count changes.",
+    "stored": "a question that you stored keeps its form. Read it with `publicAskSchema()` of `@silverprotocol/core` before you show it again, and change each key and password that you find."
+  },
+  {
+    "withheld": "Known keys, and logins in an address, are found in the names of members, too, in a provider's own data and in a failed result of a tool that a tool server or the provider ran. In such a failed result, the signature of a link is found there, too. `[removed]` stands for what was found. So it can stand for a harmless name that looks like a key; its value stays.",
+    "first": {
+      "1.0": "1.0.0-rc.38",
+      "0.12": "0.12.40"
+    },
+    "notice": "SP-2027-01-01-12",
+    "usage": "No count changes.",
+    "stored": "they keep the name as it was. Look through the names in them before you send them to a client again, and change each key and password that you find."
+  },
+  {
+    "withheld": "In a provider's own data and in a failed result of a tool that a tool server or the provider ran, a known key is found in more cases than before: `[removed]` stands for it.",
+    "first": {
+      "1.0": "1.0.0-rc.38",
+      "0.12": "0.12.40"
+    },
+    "notice": "SP-2027-01-01-10",
+    "usage": "No count changes.",
+    "stored": "they keep what came. Look through such data in them before you send it to a client again, and change each key that you find."
+  },
+  {
+    "withheld": "In the `metadata` of a question that your app reports, `[removed]` stands for a known key in an address that stands alone, and for a value under a name such as `api_key` or `token`. The `url` that the person opens stays as it was made.",
+    "first": {
+      "1.0": "1.0.0-rc.38"
+    },
+    "notice": "SP-2027-01-01-9",
+    "usage": "No count changes.",
+    "stored": "a question that you stored keeps its addresses. Look through them before you show it again, and change each key that you find."
+  },
+  {
     "withheld": "A known key and a login in a web address go out in no words of a question any more, its `message`, its `reason` and what its choices say: `[removed]` stands for it, so a person sees that something stood there. Other words stay letter for letter, also a signed link to a stored file.",
     "first": {
       "1.0": "1.0.0-rc.37",

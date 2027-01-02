@@ -135,7 +135,7 @@
 import type { AgEvent, AgInputToolResult, AgFinishReason, AgOpaque, AgOpaqueKind, AgSourcePayload, JsonValue, KnownMembers, Normalizer, ReadLimit } from "@silverprotocol/core";
 import { AgCitation, AgPausedAsk, AgProviderMeta, AgUsage, HOST_ASK, HOST_ASK_END, HOST_CANCELLED, HOST_COMPLETE, HOST_ERROR, HOST_STARTED, HOST_TOOL_RESULT, RESULT_UNKNOWN, StreamAssembler, TOOL_VIEW_KEY, type ToolViewOptions, withToolViews, type GrantModeOptions, withGrantModes, checkCarryOptions, publicErrorCode, publicAskText, publicErrorText, publicTitle, sameArguments, memberFilter, readHostReport, unreadNotice, toJsonValueSafe, readLimit, AGJSON_VERSION, checkTargetRevision } from "@silverprotocol/core";
 import { writtenRequest } from "./same-request.js";
-import { cleanedRaw, cleanedResult, isLikeCode, replacedTexts, withoutCopies, linkOf, publicName, isFailedServerCall, serverCallFailure, saysError, unreadable, ownError, downloadFailed, failure, withoutCredentials, withoutFailureText, withoutKnownKeys, withoutKnownKeysInFrame, withoutKnownKeysInGrounding, withoutProtoKeys, withoutSignedRequests } from "./failure-text.js";
+import { anyName, cleanedRaw, cleanedResult, isLikeCode, replacedTexts, withoutCopies, linkOf, publicName, isFailedServerCall, serverCallFailure, saysError, unreadable, ownError, downloadFailed, failure, withoutCredentials, withoutFailureText, withoutKnownKeys, withoutKnownKeysInFrame, withoutKnownKeysInGrounding, withoutProtoKeys, withoutSignedRequests } from "./failure-text.js";
 import { ASKS_AGAIN } from "./input.js";
 import { withNotShown } from "./not-shown.js";
 import { questionOf, type VercelQuestionTools } from "./question.js";
@@ -1452,7 +1452,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
         a.openMessage({ id: msgId, role: "assistant", ...ofModel, turnId: t, threadId, stepId });
         const warnings = part["warnings"];
         if (Array.isArray(warnings) && warnings.length > 0) {
-          a.emitExt(EXT_VENDOR, "warnings", { stepId, warnings: listed("warnings", cleanedResult(withoutCreditTokens(safeJson(warnings, carryReason))), WARNINGS) });
+          a.emitExt(EXT_VENDOR, "warnings", { stepId, warnings: listed("warnings", cleanedResult(withoutCreditTokens(safeJson(warnings, carryReason)), anyName), WARNINGS) });
         }
         return;
       }

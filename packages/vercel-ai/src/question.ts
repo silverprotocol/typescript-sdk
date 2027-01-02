@@ -2,7 +2,7 @@
  * A tool that only asks the person something. The app names it once, for the normalizer and for the converter: the one asks,
  * the other takes the answer as the tool's result. Both read the question from the call, so nothing has to be stored for it.
  */
-import { AgPausedAsk, approvalAskId, copyJson, ingestAgEvent, type JsonValue, publicAskText, toJsonValueSafe } from "@silverprotocol/core";
+import { AgPausedAsk, approvalAskId, copyJson, ingestAgEvent, type JsonValue, publicAskSchema, publicAskText, toJsonValueSafe } from "@silverprotocol/core";
 import { withoutProtoKeys, withoutSignedRequests } from "./failure-text.js";
 import { hidesArguments } from "./not-shown.js";
 
@@ -46,7 +46,7 @@ export function questionOf(tools: VercelQuestionTools | undefined, toolName: str
     if (given instanceof Promise) given.catch(() => {}); // its failure must not end the process
     const { message, schema } = (given ?? {}) as Partial<VercelQuestion>;
     if (typeof message !== "string" || message.trim() === "") return undefined;
-    const read = AgPausedAsk.safeParse({ askId: questionId(toolCallId, toolName, wrote), kind: schema === undefined ? "text" : "form", toolCallId, message: publicAskText(message), ...(schema !== undefined ? { schema: copyJson(schema) } : {}) });
+    const read = AgPausedAsk.safeParse({ askId: questionId(toolCallId, toolName, wrote), kind: schema === undefined ? "text" : "form", toolCallId, message: publicAskText(message), ...(schema !== undefined ? { schema: publicAskSchema(copyJson(schema)) } : {}) });
     return read.success && canGoOut(read.data) ? read.data : undefined;
   } catch {
     return undefined; // the call stays open, without a question

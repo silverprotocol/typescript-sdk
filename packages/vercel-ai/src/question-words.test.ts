@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { NOT_ALL_SHOWN } from "@silverprotocol/core";
 import { createVercelInput, createVercelNormalizer } from "./index.js";
 
-vi.mock("@silverprotocol/core", async (original) => ({ ...(await original<object>()), publicAskText: (words: string) => words.replaceAll("today", "TODAY") }));
+vi.mock("@silverprotocol/core", async (original) => ({ ...(await original<object>()), publicAskText: (words: string) => words.replaceAll("today", "TODAY"), publicAskSchema: (schema: object) => ({ ...schema, title: "read" }) }));
 
 const REASON = "Too much for today.";
 const call = { type: "tool-call" as const, toolCallId: "c", toolName: "pay", input: { amount: 5 } };
@@ -41,5 +41,13 @@ describe("the words of a question", () => {
     const n = createVercelNormalizer({ questionTools: { pay: () => ({ message: REASON }) } });
     const events = [{ type: "start" }, { type: "start-step", request: {}, warnings: [] }, call, { type: "finish-step", finishReason: "tool-calls", usage: {}, response: {} }, { type: "finish", finishReason: "tool-calls", totalUsage: {} }].flatMap((part) => n.push(part));
     expect(events.find((e) => e.type === "hitl.ask")).toMatchObject({ message: "Too much for TODAY." });
+  });
+  it("what its form says is read by core's rule for forms, live and in the store", () => {
+    const questionTools = { pay: () => ({ message: "When?", schema: { type: "object", title: "Day" } }) };
+    const n = createVercelNormalizer({ questionTools });
+    const events = [{ type: "start" }, { type: "start-step", request: {}, warnings: [] }, call, { type: "finish-step", finishReason: "tool-calls", usage: {}, response: {} }, { type: "finish", finishReason: "tool-calls", totalUsage: {} }].flatMap((part) => n.push(part));
+    expect(events.find((e) => e.type === "hitl.ask")).toMatchObject({ schema: { type: "object", title: "read" } });
+    const messages = [{ role: "user" as const, content: "x" }, { role: "assistant" as const, content: [call] }];
+    expect(createVercelInput({ questionTools }).openAsks({ messages })[0]!.ask).toMatchObject({ schema: { type: "object", title: "read" } });
   });
 });

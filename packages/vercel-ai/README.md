@@ -250,6 +250,17 @@ async function connect(
 - **A question that sends the person to a page** (`kind: "url"`, with `url`) goes out with the
   address only if it begins with `https:` or `http:` and has no user name or password in it.
   Otherwise the question comes without it, and the address stands nowhere else in it.
+- **A link that works once, such as one to sign in, belongs into the `url` of such a question.** It
+  stays there as it was made, and everyone who reads the stream can open it. Don't put it into the
+  words of a question, of its form or of a refusal: its code can read like a key, and then `[removed]`
+  stands for it, and the link doesn't open. A question for an approval has no place for a link, so show it beside
+  the question, from your own server.
+- **In the form of a question that you report, an address with a user name and a password is cut in
+  the values and in the names of its fields, too,** so don't use one there.
+- **What your app puts into the `metadata` of a question goes to every client.** Only from its
+  addresses is something taken out: a login, and where the address stands alone, known forms of keys
+  and a value under a name such as `api_key` or `token`, too. So put nothing into it that a client
+  must not have, and a link to sign in into the question's `url`.
 - **Give each question an id of your own, as above.** A second question under an id that was
   used is not asked, not even the same one. The run itself goes on.
 - **One that nobody has answered when the run ends well** is named by the turn's close, which is
@@ -639,7 +650,7 @@ run and inside your tools:
 | A call to an MCP server that OpenAI runs | the result as usual, with "The tool call failed. Details are not shown." in its `error` and its `output`, and as `errorText`. It counts as an error; the SDK itself gives it as a result like any other |
 | Another tool that the provider runs, if its result says that it failed: `isError` or `is_error` is `true`, or its `type` ends in `error` | the result, with that sentence for each of its texts. It counts as a success, too |
 | Such a result that only has an `error` | the result as it is, with that sentence for each text in its `error`, and for nothing beside it. It counts as a success, too |
-| A program that the provider runs, by its exit code or outcome | what the program printed, without known forms of keys. It counts as a success, too |
+| A program that the provider runs, by its exit code or outcome | what the program gave, without known forms of keys, without what signs a link to a file, and without a value that its name says to be a secret, such as `password`. It counts as a success, too |
 | A file can't be downloaded | "Failed to download a file", with the HTTP status |
 
 If a later part that this package only passes on repeats the exact words of such a failure, the
@@ -654,6 +665,9 @@ OpenAI does. `retriable` says whether trying again can help, also after the SDK'
 - **To give your users a reason, return it.** What a tool or an MCP server returns goes out,
   also when it says that something failed. This package can't tell the error your own tool
   throws from one of the MCP client, so it hides both.
+- **In what a failed tool server or provider's tool gave, a value goes by its name, too:** under
+  `password`, `api_key`, `token`, `secret` and the like, `[removed]` stands for a text, also for an
+  ordinary word. What a tool of your own returns goes out as it came.
 - **Not every failure of such a tool can be told from a result.** Some versions of a provider's
   package pass it on without a sign, and its words then go out as content: `@ai-sdk/google` before
   4.0.138, with the Interactions API. For ai 6 no version has the repair
@@ -711,7 +725,7 @@ agEvents.push(...n.flush());
 
 **Known forms of keys are removed from what a provider or the SDK writes beside the answer,**
 such as the metadata of a text or the details of a refusal, and from the words of a question for an
-approval and of a no. Not from what a later request has
+approval and of a no. Such a key, and a login in an address, goes from the name of a member, too. Not from what a later request has
 to return unchanged: a signature, a sealed value, a quote in a citation. Nor from the ids by which
 calls, texts and messages are found, or from content: what the model, a tool, a page or your app
 wrote. The address of
@@ -774,8 +788,9 @@ for one, repeats its `instructions` and your tools.
 
 - **Send `{ type, seq }` in the place of such an event.** Do not leave it out: a missing
   event leaves a gap in `seq`, and the client stops updating until it gets a snapshot.
-- **Only what can repeat your request is cleaned:** known forms of keys in an error, and the
-  authorization and headers of an MCP server's settings. The rest is as the provider sent
+- **Only what can repeat your request is cleaned:** known forms of keys in an error, and there the
+  value under a name such as `password` or `api_key`, and the authorization and headers of an MCP
+  server's settings. The rest is as the provider sent
   it, so a login or a key that the model, a tool or a page writes stays in, also in an address.
 
 ### If you turn on `streamRetries`
@@ -1308,7 +1323,9 @@ JSON. A no reaches the model as a refused call.
 - **The question is what your function makes of the call's arguments, and a model wrote those.** It
   can ask for anything, a password too. So check them, or put words of your own around them. The
   package adds no words and sets no limit on their length.
-- **With a `schema` it is a form, without one a text.** A form's answer isn't checked against the
+- **With a `schema` it is a form, without one a text.** Tell an answer by its value, not by its title:
+  `[removed]` can stand in a title. The form's values and the names of its fields go out as your function
+  gives them, so put nothing into them that a client must not have. A form's answer isn't checked against the
   schema: a client can send anything, and the model reads it. Check it before `answers()` if that
   matters.
 - **Your function has to give the same question each time.** The converter makes it again from the
@@ -1371,6 +1388,11 @@ What this package sends in another way than an earlier version did, for the same
 same options. The events before and after are in `mapping-changes.json`.
 
 <!-- mapping changes: begin -->
+- **1.0.0-rc.38 (1.0), 0.12.40 (0.12): In a failed result of a tool that a tool server or the provider ran, a value goes out no more that its name says to be a secret, such as `password`, `api_key` or `token`: `[removed]` stands for it, also for an ordinary word.** Security notice: SP-2027-01-02-2. No count changes. Events and messages you stored before: they keep the value. Look through the failed results in them before you send them to a client again, and change each password and key that you find.
+- **1.0.0-rc.38 (1.0): A known key and a login in a web address go out in no `title` and no `description` of a question's form any more: `[removed]` stands for it. What an answer brings back or is checked by keeps a known key: `const`, `enum`, `default`, `examples` and the names of the fields. A login stays there only in a form of your `questionTools`.** Security notice: SP-2027-01-01-7. No count changes. Events and messages you stored before: a question that you stored keeps its form. Read it with `publicAskSchema()` of `@silverprotocol/core` before you show it again, and change each key and password that you find.
+- **1.0.0-rc.38 (1.0), 0.12.40 (0.12): Known keys, and logins in an address, are found in the names of members, too, in a provider's own data and in a failed result of a tool that a tool server or the provider ran. In such a failed result, the signature of a link is found there, too. `[removed]` stands for what was found. So it can stand for a harmless name that looks like a key; its value stays.** Security notice: SP-2027-01-01-12. No count changes. Events and messages you stored before: they keep the name as it was. Look through the names in them before you send them to a client again, and change each key and password that you find.
+- **1.0.0-rc.38 (1.0), 0.12.40 (0.12): In a provider's own data and in a failed result of a tool that a tool server or the provider ran, a known key is found in more cases than before: `[removed]` stands for it.** Security notice: SP-2027-01-01-10. No count changes. Events and messages you stored before: they keep what came. Look through such data in them before you send it to a client again, and change each key that you find.
+- **1.0.0-rc.38 (1.0): In the `metadata` of a question that your app reports, `[removed]` stands for a known key in an address that stands alone, and for a value under a name such as `api_key` or `token`. The `url` that the person opens stays as it was made.** Security notice: SP-2027-01-01-9. No count changes. Events and messages you stored before: a question that you stored keeps its addresses. Look through them before you show it again, and change each key that you find.
 - **1.0.0-rc.37 (1.0), 0.12.39 (0.12): A known key and a login in a web address go out in no words of a question any more, its `message`, its `reason` and what its choices say: `[removed]` stands for it, so a person sees that something stood there. Other words stay letter for letter, also a signed link to a stored file.** Security notice: SP-2027-01-01-7. No count changes. Events and messages you stored before: a question that you stored keeps its words. `openAsks()` cleans what it gives back; clean your own copy with `publicAskText()` of `@silverprotocol/core` before you show it again.
 - **1.0.0-rc.37 (1.0): A question for an approval that says that not all details of its call can be shown has no `grantModes`, also with the option of that name: it takes a plain yes or a no.** Security notice: SP-2026-12-30-4. No count changes. Events and messages you stored before: a question that you stored with modes keeps them, and a yes to it names one. To have it without them, end the pause with a stop and let it come again.
 - **1.0.0-rc.37 (1.0), 0.12.39 (0.12): A question for an approval says at the end of its `message` that not all details of its call can be shown, also when the SDK's request has other arguments than the card.** Security notice: SP-2027-01-01-3. No count changes. Events and messages you stored before: a question that is still open doesn't say it. Compare the call's `input` in the SDK's own messages with the card before you pass on a yes.
