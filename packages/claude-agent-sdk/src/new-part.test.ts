@@ -38,11 +38,12 @@ describe("a part of a new kind in a tool's result", () => {
     expect(JSON.stringify(given)).not.toMatch(/FAKE|PLANTED/);
     expect(given).toEqual([{ type: "provider-raw", vendor: "anthropic", raw: { type: "hologram", note: "key [removed]", deep: [{ shape: "round", error: "The projector is off." }] } }]);
   });
-  it("keeps the bytes of a file, and one that is too large to be read is a notice", () => {
+  it("keeps the bytes of a file, whatever its size", () => {
     const from = (data: string): unknown => content([SHOP, call("t1", "mcp__shop__show"), { ...result("t1"), message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: [{ type: "film", data }] }] } }, ends]);
-    const small = "QUJD".repeat(100_000);
-    expect(from(small)).toEqual([{ type: "provider-raw", vendor: "anthropic", raw: { type: "film", data: small } }]);
-    expect(from("QUJD".repeat(2_500_000))).toMatchObject([{ type: "provider-raw", partial: true, raw: { unit: "part", name: "film" } }]);
+    for (const times of [100_000, 2_500_000]) {
+      const data = "QUJD".repeat(times);
+      expect(from(data)).toEqual([{ type: "provider-raw", vendor: "anthropic", raw: { type: "film", data } }]);
+    }
   });
   it("is a notice from a built-in tool, with no more than its kind; the parts beside it stay", () => {
     const [first, notice] = [content([call("t1", "Read"), result("t1"), ends])].flat();

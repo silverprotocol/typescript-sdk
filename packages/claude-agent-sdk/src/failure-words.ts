@@ -3,7 +3,7 @@
  * of them. Claude Code repeats the text of one failure in several members and
  * in several frames, so a frame is read here once, before anything is mapped.
  */
-import { failureOf, type JsonValue, publicErrorCode, publicErrorText, publicNative, type ReadLimit, REQUEST_FAILED } from "@silverprotocol/core";
+import { failureOf, type JsonValue, publicData, publicErrorCode, publicErrorText, publicFile, publicNames, publicNative, publicValues, type ReadLimit, REQUEST_FAILED } from "@silverprotocol/core";
 import { isKnownKind, readPassedOn, readUndeclared, readUndeclaredMembers } from "./declared-members.js";
 import { createModelNames } from "./model-names.js";
 import { forgetOldest } from "./newest.js";
@@ -14,12 +14,39 @@ import { readServedResult } from "./served-results.js";
 type Json = { readonly [k: string]: JsonValue };
 const isObject = (v: JsonValue | undefined): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** Every text in `v`, at any depth, without known forms of keys. Member names stay. */
-function cleaned(v: JsonValue): JsonValue {
-  if (typeof v === "string") return publicErrorText(v);
-  if (Array.isArray(v)) return v.map(cleaned);
+const DATA = /^\s*data:/i;
+/** A text is read whatever its length: nothing of a tool's result is cut. */
+const ofAnyLength = (): ReadLimit => ({ left: Number.MAX_SAFE_INTEGER });
+/** Every `data:` address in `v`, at any depth. */
+function dataIn(v: JsonValue | undefined, hear: (v: string) => void): void {
+  if (typeof v === "string") DATA.test(v) && hear(v);
+  else if (Array.isArray(v)) for (const x of v) dataIn(x, hear);
+  else if (isObject(v)) for (const x of Object.values(v)) dataIn(x, hear);
+}
+/** Every text in `v`, at any depth, without known forms of keys, and so every name of a member. `data` reads a `data:` address. */
+function cleanedBy(v: JsonValue, data: (v: string) => JsonValue, name?: string): JsonValue {
+  if (typeof v === "string") {
+    if (DATA.test(v)) return data(v);
+    return publicFile(v, name !== undefined && /^(?:data|blob|bytes)$/.test(name)) ?? publicErrorText(v);
+  }
+  if (Array.isArray(v)) return v.map((x) => cleanedBy(x, data));
   if (!isObject(v)) return v;
-  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cleaned(x)]));
+  const named = publicNames(v, { failure: true });
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [named(k), cleanedBy(x, data, k)]));
+}
+/**
+ * What a failed tool gave, without each value whose member says by its name that it is a secret: see `publicValues`. Everything
+ * else stays, and is read after this. Not for a result that worked. `v` itself where nothing changes.
+ */
+function withoutSecretMembers(v: JsonValue, keep?: ReadonlySet<string>): JsonValue {
+  if (typeof v !== "object" || v === null) return v;
+  if (Array.isArray(v)) {
+    const out = v.map((x) => withoutSecretMembers(x));
+    return out.some((x, i) => x !== v[i]) ? out : v;
+  }
+  const valueOf = publicValues(v);
+  const out = Object.entries(v).map(([k, x]): [string, JsonValue] => [k, keep?.has(k) === true ? x : withoutSecretMembers(valueOf(k, x))]);
+  return out.some(([k, x]) => x !== v[k]) ? Object.fromEntries(out) : v;
 }
 
 /** Ids go out as they came, wherever they stand: a client joins events by them. */
@@ -54,8 +81,11 @@ function cleanedRecord(v: JsonValue, text: (v: string) => JsonValue = publicErro
 /** What of a subagent's report is the conversation's. */
 const OF_THE_TASK: ReadonlySet<string> = new Set(["content", "prompt", "description", "taskCalls"]);
 const isReport = (v: JsonValue): v is Json => isObject(v) && typeof v["agentId"] === "string";
-/** The sibling of a tool's result: what the tool gave. Claude Code's report on a subagent is read later (`writtenByOthers`). */
-const cleanedSibling = (v: JsonValue): JsonValue => (isReport(v) ? v : cleaned(v));
+/** The report on a subagent whose call failed. */
+const reportOfFailed = (v: Json): Json => {
+  const read = withoutSecretMembers(v, OF_THE_TASK);
+  return isObject(read) ? read : v;
+};
 /** `o` with some members changed, each only if it is there; undefined takes a member out. */
 function changed(o: Json, by: { readonly [k: string]: (v: JsonValue) => JsonValue | undefined }): Json {
   return Object.fromEntries(
@@ -126,7 +156,9 @@ function writtenByOthers(frame: Json, isDone: (v: JsonValue) => boolean, text: (
     if (isDone(v)) return v;
     if (Array.isArray(v)) return v.map(clean);
     if (typeof v === "string") return text(v);
-    return isObject(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, asItCame(k, x) ? x : pathOr(k, x) ?? clean(x)])) : v;
+    if (!isObject(v)) return v;
+    const named = publicNames(v, { failure: true });
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [named(k), asItCame(k, x) ? x : pathOr(k, x) ?? clean(x)]));
   };
   /** The words of a failure are texts, and those are clean. */
   const cleanedBut = (o: Json, skipped: ReadonlySet<string>): Json =>
@@ -136,7 +168,7 @@ function writtenByOthers(frame: Json, isDone: (v: JsonValue) => boolean, text: (
   const beside = (m: JsonValue): JsonValue => (isObject(m) ? changed(m, { model: clean, stop_details: clean }) : m);
   const words = (o: Json): Json => cleanedBut(o, TASK);
   // Of a kind that nobody knows, core reads everything later, up to its limit. Here only its name.
-  if (!isKnownKind(frame)) return changed(frame, { type: cleaned, subtype: cleaned });
+  if (!isKnownKind(frame)) return changed(frame, { type: clean, subtype: clean });
   const read = changed(cleanedBut(frame, frame["type"] === "auth_status" ? OF_A_SIGN_IN : NOT_HERE), {
     patch: (v) => each(v, words),
     tasks: (v) => each(v, words),
@@ -183,6 +215,27 @@ function isFailedCommand(frame: Json, words: string): boolean {
  */
 export function createFailureWords(carry: boolean, limitOf: () => ReadLimit, onReplaced: (text: string) => void = () => {}): (frame: JsonValue) => JsonValue {
   const modelNames = createModelNames();
+  /** The `data:` addresses read in the current frame: a result can stand in it twice, and counts once for the limit. */
+  let dataLimit: ReadLimit | undefined;
+  let dataNow = new Map<string, JsonValue>();
+  const knownData = (): Map<string, JsonValue> => {
+    const limit = limitOf();
+    if (dataLimit !== limit) [dataLimit, dataNow] = [limit, new Map()];
+    return dataNow;
+  };
+  const data = (v: string, limit = ofAnyLength()): JsonValue => {
+    const known = knownData().get(v);
+    if (known !== undefined) return known;
+    const read = publicData(v, { limit });
+    dataNow.set(v, read);
+    return read;
+  };
+  const cleaned = (v: JsonValue): JsonValue => cleanedBy(v, data);
+  /** The sibling of a tool's result: what the tool gave. Claude Code's report on a subagent is read later (`writtenByOthers`). */
+  const cleanedSibling = (v: JsonValue): JsonValue => (isReport(v) ? v : cleaned(v));
+  /** What a failed tool gave. */
+  const ofFailed = (v: JsonValue): JsonValue => cleaned(withoutSecretMembers(v));
+  const siblingOfFailed = (v: JsonValue): JsonValue => (isReport(v) ? reportOfFailed(v) : ofFailed(v));
   /** The tool each call names, from the calls seen so far. */
   const toolByCall = new Map<string, string>();
   /** What was said about the failure of the subagent that each call started. Its result can repeat it. */
@@ -235,7 +288,7 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit, onR
   const beside = (v: string): JsonValue => {
     const last = short.get(v);
     if (last !== undefined) return last;
-    if (/^\s*data:/i.test(v)) return publicNative(v, { carryErrorText: carry, limit: limitOf() });
+    if (DATA.test(v)) return data(v, limitOf());
     const read = publicErrorText(v);
     if (v.length <= 200) short.size >= 500 ? short.clear() : short.set(v, read);
     return read;
@@ -256,9 +309,10 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit, onR
     const last = lastRead.get(name);
     if (last !== undefined && last.value === v) return last.read;
     const all = publicNative({ [name]: v }, { carryErrorText: carry, limit });
-    const read = isObject(all) ? all[name] : undefined;
+    const read = isObject(all) ? Object.values(all)[0] : undefined; // core can give it another name
     if (read !== undefined && (typeof read === "object" || String(read).length > 200)) done.add(read);
     if (read !== undefined) now.add(read);
+    dataIn(read, (one) => knownData().set(one, publicData(one, { limit: ofAnyLength() })));
     if (typeof v !== "object" && String(v).length <= 200 && !/^\s*data:/i.test(String(v))) {
       lastRead.set(name, { value: v, read });
       forgetOldest(lastRead, 100);
@@ -339,8 +393,8 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit, onR
     const isQuiet = isObject(said) && Array.isArray(said["content"]) && said["content"].some((b) => isUnmarkedRefusal(given, b));
     const frame = isQuiet
       ? changed(given, {
-          message: (m) => (isObject(m) ? changed(m, { content: (c) => (Array.isArray(c) ? c.map((b) => (isUnmarkedRefusal(given, b) ? cleaned(b) : b)) : c) }) : m),
-          tool_use_result: cleanedSibling,
+          message: (m) => (isObject(m) ? changed(m, { content: (c) => (Array.isArray(c) ? c.map((b) => (isUnmarkedRefusal(given, b) ? ofFailed(b) : b)) : c) }) : m),
+          tool_use_result: siblingOfFailed,
         })
       : given;
     const message = frame["message"];
@@ -363,13 +417,14 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit, onR
     const kept = new Set(failed.filter(own));
     const block = (b: JsonValue): JsonValue => {
       if (!isObject(b) || !failed.includes(b)) return b;
-      if (carry || kept.has(b)) return changed(b, { content: cleaned, structuredContent: cleaned });
+      if (carry || kept.has(b)) return changed(b, { content: ofFailed, structuredContent: ofFailed });
       return changed(b, { content: failedResult, structuredContent: () => undefined });
     };
     const keptIds = new Set([...kept].map((b) => b["tool_use_id"]));
     const copied = (v: JsonValue): JsonValue => (typeof v === "string" ? tool(v) : v);
     /** Claude Code's note on a result: its advice can repeat the result's words. */
-    const note = (n: JsonValue): JsonValue => {
+    const note = (given: JsonValue): JsonValue => {
+      const n = isObject(given) && failed.some((b) => b["tool_use_id"] === given["id"]) ? withoutSecretMembers(given) : given;
       if (!isObject(n) || carry || keptIds.has(n["id"] ?? null)) return cleanedRecord(n);
       return cleanedRecord(changed(n, { remedy: (v) => (isObject(v) ? changed(v, { message: copied, details: copied }) : v) }));
     };
@@ -379,9 +434,9 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit, onR
     const isRepeat = (v: JsonValue): boolean => typeof v === "string" && !notes.some((n) => n["non_execution_kind"] !== undefined) && failed.some((b) => isRepeatOf(v, textOf(b["content"])));
     const sibling = (v: JsonValue): JsonValue | undefined => {
       if (isRepeat(v)) return undefined;
-      if (carry || kept.size === failed.length) return cleanedSibling(v);
-      if (isReport(v)) return changed(v, { content: () => undefined, structuredContent: () => undefined });
-      return isObject(v) ? cleaned(changed(readUndeclared(v, new Set(["_meta"]), unread), { content: () => undefined, structuredContent: () => undefined })) : undefined;
+      if (carry || kept.size === failed.length) return siblingOfFailed(v);
+      if (isReport(v)) return changed(reportOfFailed(v), { content: () => undefined, structuredContent: () => undefined });
+      return isObject(v) ? ofFailed(changed(readUndeclared(v, new Set(["_meta"]), unread), { content: () => undefined, structuredContent: () => undefined })) : undefined;
     };
     return changed(frame, {
       message: () => ({ ...message, content: content.map(block) }),
@@ -435,8 +490,11 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit, onR
         return changed(frame, {
           summary: frame["status"] === "failed" ? taskSaid : text,
           // As in the result of a tool: only one that worked keeps the addresses as they came.
-          resource_links: (v) => (frame["status"] === "completed" ? v : cleaned(v)),
-          failure: (v) => (isObject(v) ? changed(readUndeclared(v, new Set(["message", "details"]), unread), { message: taskSaid, details: taskSaid }) : taskSaid(v)),
+          resource_links: (v) => (frame["status"] === "completed" ? v : ofFailed(v)),
+          failure: (given) => {
+            const v = frame["status"] === "completed" ? given : withoutSecretMembers(given);
+            return isObject(v) ? changed(readUndeclared(v, new Set(["message", "details"]), unread), { message: taskSaid, details: taskSaid }) : taskSaid(v);
+          },
         });
       }
       case "local_command_output":

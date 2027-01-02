@@ -64,7 +64,7 @@ export function createOtherBlocks(options: { carryOriginal: boolean; carryErrorT
   /** Content of another's server that nobody here knows: all of it, less known forms of keys and what stands under a name such as `password`. */
   const cleaned = (native: unknown): AgBlock[] => {
     const raw = publicNative(reduce(native), { carryErrorText: true, limit: limitOf() });
-    // One above core's limit is not read, so nothing of it goes out but its kind.
+    // Where core can't read it, nothing of it goes out but its kind.
     if (raw === null && native !== null) return other(native);
     return [{ type: "provider-raw", vendor: "anthropic", raw }];
   };

@@ -1,5 +1,56 @@
 [
   {
+    "withheld": "A known key goes out in no `title` and no `description` of a question's form any more: `[removed]` stands for it. One in what an answer brings back or is checked by stays: `const`, `enum`, `default`, `examples` and the names of the fields, so in a question of Claude Code its text and the labels of its choices.",
+    "first": {
+      "1.0": "1.0.0-rc.38"
+    },
+    "notice": "SP-2027-01-01-7",
+    "usage": "No count changes.",
+    "stored": "a question that you stored keeps its form. Read it with `publicAskSchema()` of `@silverprotocol/core` before you show it again, and change each key that you find."
+  },
+  {
+    "withheld": "In an address of a sign-in question that no person opens, and in an address in the `metadata` of a question, a known key doesn't go out any more.",
+    "first": {
+      "1.0": "1.0.0-rc.38"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-01-9",
+    "usage": "No count changes.",
+    "stored": "look at the addresses in the `authConfig` and the `metadata` of stored questions, take such a key out, and change it."
+  },
+  {
+    "withheld": "In what a failed tool gives back, known keys and logins are found in more cases than before. `[removed]` stands for what is found. On the 1.0 line, most of this goes out only with `carryErrorText`.",
+    "first": {
+      "1.0": "1.0.0-rc.38",
+      "0.12": "0.12.40"
+    },
+    "notice": "SP-2027-01-01-10",
+    "usage": "No count changes.",
+    "stored": "look in the stored results of failed tools for keys and for links with a password, take them out, and change each one that you find."
+  },
+  {
+    "withheld": "In the data that a failed tool gives back, a login and a known form of a key are taken out of the names of members, too. Names that then read alike get a number, so no member is lost. On the 1.0 line, most of this data goes out only with `carryErrorText`.",
+    "first": {
+      "1.0": "1.0.0-rc.38",
+      "0.12": "0.12.40"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-01-12",
+    "usage": "No count changes.",
+    "stored": "look at the names of the members in the stored data of failed tools, take such a key or login out, and change it."
+  },
+  {
+    "withheld": "In the data that a failed tool gives back, a value whose member says by its name that it is a secret, such as `password`, `api_key` or `token`, doesn't go out any more. That holds for an ordinary word under such a name, too. On the 1.0 line, most of this data goes out only with `carryErrorText`.",
+    "first": {
+      "1.0": "1.0.0-rc.38",
+      "0.12": "0.12.40"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-02-2",
+    "usage": "No count changes.",
+    "stored": "look at the members with such names in the stored data of failed tools, take their values out, and change each secret that you find."
+  },
+  {
     "withheld": "A known key, such as an API key, goes out in no words of a question any more, its `message`, its `reason` and what its choices say: `[removed]` stands for it, so a person sees that something stood there. Other words stay letter for letter, also a signed link to a stored file.",
     "first": {
       "1.0": "1.0.0-rc.37"

@@ -268,7 +268,7 @@ it from the SDK's messages.
 | `carryCost` | the cost in money: `costUsd`, `costScope` and `costBasis`. Token counts are always sent |
 | `carryAccountState` | your plan's limits and use (`usage_report` and `rate_limit_event`); read in the SDK's types, not run. Amounts of money in `usage_report` need `carryCost` too |
 | `carryToolList` | the tools and the connected servers of a session (from `init`), and the list of MCP tools that comes with the answer to `/context` |
-| `carrySessionSettings` | what a session starts with (the rest of `init`: folders on your server, permission mode, model, commands, agents, skills, plugins), changes of the commands and of the permission mode, and the memory files, agents and skills that come with the answer to `/context` |
+| `carrySessionSettings` | what a session starts with (the rest of `init`: folders and other paths on your server, permission mode, model, commands, agents, skills, plugins), changes of the commands and of the permission mode, and the memory files, agents and skills that come with the answer to `/context` |
 | `carryAgentInstructions` | messages that Claude Code writes itself for the model, such as a skill's text, and the command of a hook that refused something. The reason it gave is always sent |
 | `carrySummary` | the text of a summary of the conversation, see [Messages that Claude Code writes itself](#messages-that-claude-code-writes-itself) |
 | `carryDiagnostics` | why a prompt cache was missed, and paths of files on your server in the frames about tasks, memory and a stored session: those that Claude Code writes, and those that a tool in the background links to. A tool's result names such a path in its text, and this option doesn't change that; see [Files that Claude Code saves on your server](#files-that-claude-code-saves-on-your-server) |
@@ -783,7 +783,13 @@ const canUseTool: CanUseTool = async (toolName, input, { toolUseID, signal, agen
 - **Use the normalizer of the run,** the one that reads its messages.
 - **An address in an ask** (`url`) goes out only as `http:` or `https:` and without a user name
   or password in it. Otherwise the ask goes out without it, and `[removed]` stands where it is
-  repeated.
+  repeated. **Put a link that the person has to open into `url`,** and not into the `message`:
+  `[removed]` can stand there for a part of the link that opens it, such as a one-time token.
+- **If your app reports a form of its own, tell an answer by its value,** not by its title:
+  `[removed]` can stand in a title or a description. An address with a user name and a password is
+  cut in a form's values and in the names of its fields, too, so don't use one there.
+- **What your app puts into a question's `metadata` goes to every client:** only logins and keys in
+  addresses are taken out, a key only where the address stands alone. So put no secret there.
 - **The approval of a plan** (`ExitPlanMode`): the plan is in the call's arguments, as `plan`,
   and they reach the client before the ask, if your app reads the SDK's messages without waiting.
   `planFilePath` beside it is the full path of the plan's file on your server, and it can hold a
@@ -1153,6 +1159,10 @@ async function* resume(step: Parked, n: Normalizer, options: Options, store: Sto
   with a list where several choices are allowed. Claude Code's own form of it,
   `{ answers: { … } }`, works too. If no question can be read, or two have the same text, the
   ask is an `approval`. The tool is there only if your app has a `canUseTool`.
+  A known key in a question's text or in a choice's label stays, because the answer brings them
+  back. In the title and in a choice's description, `[removed]` stands for it. An address with a
+  user name and a password is cut everywhere in the form. Claude gets a question's text back
+  whole, but a choice's label as it was cut.
 - **Only a tool that your client runs takes a result from it:** a waiting call with
   `waitsFor: "result"`, or a tool in `clientTools`. A result with content and with
   `structuredContent` goes on with its content alone: Claude Code would show only the data.
@@ -1451,6 +1461,9 @@ const n = createClaudeNormalizer({ carryErrorText: true });
 - **Known forms of keys, tokens and passwords are taken out** in both cases,
   also from your own `message`, a hook's output and a refusal's reason. A value
   without a known form, such as that of a custom header, is not found.
+  A key inside a file's content can stay, so put none there.
+  In the data of a failed tool, `[removed]` also stands for a text under a name such as
+  `password`, `api_key` or `token`, even if it is an ordinary word.
 - **When a command hook refuses something,** Claude Code quotes the hook's command
   before the reason. The package sends `[removed]` in its place, and the reason.
   Where Claude Code does not say that a hook refused, the package goes by Claude
@@ -1848,6 +1861,11 @@ Claude Code and the same options. The messages and the events before and after a
 `mapping-changes.json`.
 
 <!-- mapping changes: begin -->
+- **1.0.0-rc.38 (1.0): A known key goes out in no `title` and no `description` of a question's form any more: `[removed]` stands for it. One in what an answer brings back or is checked by stays: `const`, `enum`, `default`, `examples` and the names of the fields, so in a question of Claude Code its text and the labels of its choices.** Security notice: SP-2027-01-01-7. No count changes. Events and messages you stored before: a question that you stored keeps its form. Read it with `publicAskSchema()` of `@silverprotocol/core` before you show it again, and change each key that you find.
+- **1.0.0-rc.38 (1.0): In an address of a sign-in question that no person opens, and in an address in the `metadata` of a question, a known key doesn't go out any more.** In its place stands “[removed]”. Security notice: SP-2027-01-01-9. No count changes. Events and messages you stored before: look at the addresses in the `authConfig` and the `metadata` of stored questions, take such a key out, and change it.
+- **1.0.0-rc.38 (1.0), 0.12.40 (0.12): In what a failed tool gives back, known keys and logins are found in more cases than before. `[removed]` stands for what is found. On the 1.0 line, most of this goes out only with `carryErrorText`.** Security notice: SP-2027-01-01-10. No count changes. Events and messages you stored before: look in the stored results of failed tools for keys and for links with a password, take them out, and change each one that you find.
+- **1.0.0-rc.38 (1.0), 0.12.40 (0.12): In the data that a failed tool gives back, a login and a known form of a key are taken out of the names of members, too. Names that then read alike get a number, so no member is lost. On the 1.0 line, most of this data goes out only with `carryErrorText`.** In its place stands “[removed]”. Security notice: SP-2027-01-01-12. No count changes. Events and messages you stored before: look at the names of the members in the stored data of failed tools, take such a key or login out, and change it.
+- **1.0.0-rc.38 (1.0), 0.12.40 (0.12): In the data that a failed tool gives back, a value whose member says by its name that it is a secret, such as `password`, `api_key` or `token`, doesn't go out any more. That holds for an ordinary word under such a name, too. On the 1.0 line, most of this data goes out only with `carryErrorText`.** In its place stands “[removed]”. Security notice: SP-2027-01-02-2. No count changes. Events and messages you stored before: look at the members with such names in the stored data of failed tools, take their values out, and change each secret that you find.
 - **1.0.0-rc.37 (1.0): A known key, such as an API key, goes out in no words of a question any more, its `message`, its `reason` and what its choices say: `[removed]` stands for it, so a person sees that something stood there. Other words stay letter for letter, also a signed link to a stored file.** Security notice: SP-2027-01-01-7. No count changes. Events and messages you stored before: a question that you stored keeps its words. Clean them with `publicAskText()` of `@silverprotocol/core` before you show them again.
 - **1.0.0-rc.37 (1.0): A question for an approval that says that not all details of its call can be shown has no `grantModes`, also with the option of that name: it takes a plain yes or a no.** Security notice: SP-2026-12-30-4. No count changes. Events and messages you stored before: a question that you stored with modes keeps them, and a yes to it names one. To have it without them, end the pause with a stop and let it come again.
 - **1.0.0-rc.37: A document in a tool's result, such as a PDF that Claude reads, goes out as a `document` block, with its title if it has one. Other members that it has, such as `citations`, stand in a `provider-raw` block right behind it. Before, the whole part was a `provider-raw` block. A document whose content is a text or a list of parts still is.** Seen with @anthropic-ai/claude-agent-sdk 0.3.358. No option brings the earlier value back. Read stored conversations for both forms. In stored events: a `provider-raw` block whose `raw` has the type `document` and a `source` of the type `base64`, `url` or `file` comes from an earlier release.
