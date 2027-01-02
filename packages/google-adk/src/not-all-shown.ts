@@ -2,7 +2,7 @@
  * not-all-shown.ts: a question for an approval says when the call has arguments that no event of this package holds. The tool
  * gets them all the same, so the person who is asked has to know. Never what they are, nor why.
  */
-import { JSON_SAFE_MAX_DEPTH_MARK, type JsonValue, toJsonValueSafe } from "@silverprotocol/core";
+import { JSON_SAFE_MAX_DEPTH_MARK, type JsonValue, publicAskText, toJsonValueSafe } from "@silverprotocol/core";
 import { isAdkOauthStateKey } from "./auth-objects.js";
 import { isJsonObject } from "./json-guards.js";
 
@@ -125,3 +125,8 @@ export const withNotice = (own: string | undefined): string => {
 /** The own words of a question alone. */
 export const withoutNotice = (message: string | undefined): string | undefined =>
   message === NOT_ALL_SHOWN ? undefined : message?.endsWith(`\n${NOT_ALL_SHOWN}`) === true ? message.slice(0, -NOT_ALL_SHOWN.length - 1) : message;
+/** The words of a question for an approval as they may go out. An app can have stored them with the sentence, which then stays whole. */
+export function approvalWords(message: string): string {
+  const words = withoutNotice(message);
+  return words === message ? publicAskText(message) : withNotice(publicAskText(words ?? ""));
+}

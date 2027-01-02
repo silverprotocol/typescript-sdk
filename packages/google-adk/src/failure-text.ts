@@ -9,7 +9,7 @@
  * and members of its own can't be recognised.
  */
 import { addressWithoutLogin, withoutLogins } from "./address-login.js";
-import { publicErrorCode, publicErrorText, publicNative, type JsonValue, type ReadLimit } from "@silverprotocol/core";
+import { isLink, publicErrorCode, publicData, publicErrorText, publicFile, publicLink, publicNames, publicNative, publicValues, type JsonValue, type ReadLimit } from "@silverprotocol/core";
 import { isJsonObject } from "./json-guards.js";
 
 type Obj = { readonly [k: string]: JsonValue };
@@ -105,21 +105,52 @@ function withoutLoginIn(address: string): string {
   return read === rest ? address.replace(LOGIN, "$1[removed]@") : read;
 }
 
+/** An address that holds its content itself. */
+const HOLDS_ITS_CONTENT = /^\s*data:/i;
+
+/** One text of a failure. `key`: the name that it stands under. */
+function cleanedText(value: string, key: string | undefined): JsonValue {
+  const file = publicFile(value, key !== undefined && BYTES.has(key));
+  if (file !== undefined) return file;
+  // No limit for the event: a long harmless text stays whole.
+  if (HOLDS_ITS_CONTENT.test(value)) return publicData(value, { limit: { left: Number.MAX_SAFE_INTEGER } });
+  // Of a link, the login first.
+  const text = isLink(value, key) ? publicLink(value) : value;
+  if (key === undefined || !ADDRESSES.has(key)) return publicErrorText(text);
+  // Then as a text: of a failure, what signs a link doesn't go out either.
+  return publicErrorText(/^[a-z][\w+.-]*:\S+$/i.test(text) ? withoutLoginIn(text) : textWithoutLogins(text));
+}
+
+/** The members of a failure. Where a name says that the value is a secret, a sign stands for the value. */
+function withoutSecrets(value: JsonValue): JsonValue {
+  if (!isJsonObject(value)) return value;
+  const valueOf = publicValues(value);
+  return mapValues(value, (v, k) => (k === undefined ? v : valueOf(k, v)));
+}
+
+/** The members of a failure, with their names read by core: a tool can list its pages by their addresses. */
+function withReadNames(value: JsonValue): JsonValue {
+  if (!isJsonObject(value)) return value;
+  const nameOf = publicNames(value, { failure: true });
+  let changed = false;
+  const out = Object.entries(value).map(([name, v]): [string, JsonValue] => {
+    const read = nameOf(name);
+    if (read !== name) changed = true;
+    return [read, v];
+  });
+  return changed ? Object.fromEntries(out) : value;
+}
+
 /** Every text in what a tool itself says about its failure, without known forms of keys. */
 function cleaned(value: JsonValue, key?: string): JsonValue {
-  if (typeof value === "string") {
-    if (key !== undefined && BYTES.has(key) && /^[A-Za-z0-9+/=\r\n]{64,}$/.test(value)) return value;
-    if (key === undefined || !ADDRESSES.has(key)) return publicErrorText(value);
-    // Then as a text: of a failure, what signs a link doesn't go out either.
-    return publicErrorText(/^[a-z][\w+.-]*:\S+$/i.test(value) ? withoutLoginIn(value) : textWithoutLogins(value));
-  }
-  return mapValues(value, (v, k) => cleaned(v, k ?? key));
+  if (typeof value === "string") return cleanedText(value, key);
+  return withReadNames(mapValues(withoutSecrets(value), (v, k) => cleaned(v, k ?? key)));
 }
 
 /** A member that ADK's report is not known to have. */
 const unreadMember = (name: string | undefined, value: JsonValue): JsonValue | undefined => {
   const read = unreadNative({ [name ?? ""]: value });
-  return isJsonObject(read) ? read[name ?? ""] : undefined;
+  return isJsonObject(read) ? Object.values(read)[0] : undefined; // its name is read with the others
 };
 const RETRY_PLUGIN = "ERROR_HANDLED_BY_REFLECT_AND_RETRY_PLUGIN";
 /** The tool ADK's retry plugin for the model calls itself: the model's failure is in the call's arguments. */
@@ -152,10 +183,10 @@ export function publicResponse(response: JsonValue, rules: FailureRules): JsonVa
   };
   const failed = saysError(response);
   if (response["response_type"] === RETRY_PLUGIN)
-    return mapValues(response, (v, k) => (k === "error_details" || k === "reflection_guidance" ? replaced(v) : k === "error_type" ? publicErrorCode(v) : k === "response_type" || k === "retry_count" ? v : unreadMember(k, v)));
+    return withReadNames(mapValues(withoutSecrets(response), (v, k) => (k === "error_details" || k === "reflection_guidance" ? replaced(v) : k === "error_type" ? publicErrorCode(v) : k === "response_type" || k === "retry_count" ? v : unreadMember(k, v))));
   if (isOwnToolFailure(response, "ERROR", "error_details") || isOwnToolFailure(response, "error", "error_message"))
     return mapValues(response, (v, k) => (k === "status" ? v : replaced(v)));
-  return mapValues(response, (v, k) => {
+  const out = mapValues(failed ? withoutSecrets(response) : response, (v, k) => {
     if (k !== "error") return failed ? cleaned(v, k) : v;
     // A policy's reason is the app's own text; ADK's opening sentence stays, and with it the outcome.
     if (typeof v === "string" && v.startsWith(ADK_POLICY_REJECTION_PREFIX))
@@ -163,7 +194,12 @@ export function publicResponse(response: JsonValue, rules: FailureRules): JsonVa
     if (typeof v !== "object" || v === null) return replaced(v);
     return cleaned(v);
   });
+  return failed ? withReadNames(out) : out;
 }
+
+/** What a client reads in place of a result that this package can't read. The tool ran, so nobody should take it for a failure and run it again. */
+export const UNREADABLE = "The call ran. Only its result can't be shown.";
+const FAILURE_UNREADABLE = "The tool call failed. Details can't be shown.";
 
 /** Members whose content belongs to the app or the model, whatever its names. */
 const APP_DATA: ReadonlySet<string> = new Set(["args", "output", "stateDelta", "state_delta", "agentState", "agent_state", "customMetadata", "custom_metadata", "text"]);
@@ -177,7 +213,13 @@ export function withPublicResponses(value: JsonValue, rules: FailureRules): Json
       // What stands beside a failure, in the response or in its parts, is read as a text of it.
       const response = v["response"];
       const failed = isJsonObject(response) && (response["isError"] === true || saysError(response));
-      return mapValues(v, (r, m) => (r === undefined ? r : m === "response" ? publicResponse(r, rules) : m === "parts" && failed ? cleaned(r) : r));
+      try {
+        return mapValues(v, (r, m) => (r === undefined ? r : m === "response" ? publicResponse(r, rules) : m === "parts" && failed ? cleaned(r) : r));
+      } catch {
+        // One result that can't be read is lost alone: the others in the event go out.
+        const { parts: _parts, ...rest } = v;
+        return { ...rest, response: { error: FAILURE_UNREADABLE } };
+      }
     }
     if ((k === "functionCall" || k === "function_call") && isJsonObject(v))
       return v["name"] === MODEL_RETRY_TOOL ? mapValues(v, (args, m) => (m === "args" && args !== undefined ? publicResponse(args, rules) : args)) : v;

@@ -5,7 +5,7 @@
  * package exports); index.ts is the only importer, and the tests call these
  * helpers directly.
  */
-import { JsonValue, type AgAuthConfig } from "@silverprotocol/core";
+import { JsonValue, publicAskAddresses, type AgAuthConfig } from "@silverprotocol/core";
 import { addressWithoutLogin, withoutLogins } from "./address-login.js";
 import { isJsonObject, stringMember } from "./json-guards.js";
 
@@ -308,6 +308,9 @@ export function scrubStateMap(raw: unknown): JsonValue {
   });
   return Object.fromEntries(kept);
 }
+
+/** The app's setup of a sign-in as it may go out in a question: no login and no known key in an address that nobody opens. */
+export const publicSetUp = (setUp: JsonValue): JsonValue => publicAskAddresses(withoutLogins(setUp), undefined, { isSignIn: true });
 
 /** The ADK AuthConfig reduced to its non-secret members ({} for a non-object). */
 export function scrubAdkAuthConfig(native: JsonValue): JsonValue {

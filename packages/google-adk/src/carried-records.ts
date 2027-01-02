@@ -4,7 +4,7 @@
  * know is one the facet can't read, wherever it stands in the record, and goes out as
  * any other such value does (unreadNative). It is not left out: a client may know it.
  */
-import type { JsonValue, ReadLimit } from "@silverprotocol/core";
+import { type JsonValue, publicNames, type ReadLimit } from "@silverprotocol/core";
 import { unreadNative } from "./failure-text.js";
 import { isJsonObject } from "./json-guards.js";
 
@@ -66,6 +66,7 @@ function read(value: JsonValue, shape: RecordShape, limit: ReadLimit): JsonValue
   if (typeof value === "string") return unreadNative(value, limit);
   if (!isJsonObject(value)) return value;
   let changed = false;
+  const nameOf = publicNames(value); // once for the whole record, so that no two members fall together
   const out: Array<[string, JsonValue]> = [];
   for (const [key, member] of Object.entries(value)) {
     const inner = Object.hasOwn(shape, key) ? shape[key] : undefined;
@@ -79,7 +80,7 @@ function read(value: JsonValue, shape: RecordShape, limit: ReadLimit): JsonValue
       // Read with its name: a member named like a credential is left out.
       const shown = unreadNative({ [key]: member }, limit);
       changed = true;
-      if (isJsonObject(shown)) out.push(...Object.entries(shown));
+      if (isJsonObject(shown)) out.push(...Object.values(shown).map((one): [string, JsonValue] => [nameOf(key), one]));
     }
   }
   return changed ? Object.fromEntries(out) : value;

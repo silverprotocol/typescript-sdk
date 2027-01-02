@@ -114,7 +114,10 @@ import {
   type Normalizer,
   StreamAssembler,
   type ToolOutcome,
+  publicAskSchema,
   publicAskText,
+  withoutLogins,
+  publicNames,
   publicErrorText,
   publicLink,
   sameArguments,
@@ -140,6 +143,7 @@ import {
   reduceCarriedOrThrow,
   scrubCredentialCallArgs,
   adkAuthConfigView,
+  publicSetUp,
 } from "./auth-objects.js";
 import { withReadRecords } from "./carried-records.js";
 import {
@@ -151,11 +155,12 @@ import {
   RELAY_FAILURE_STATEMENT,
   rememberReplaced,
   UNCODED_ERROR_STATEMENT,
+  UNREADABLE,
   unreadNative,
   withoutCopies,
   withPublicResponses,
 } from "./failure-text.js";
-import { holdsUnshown, UNSHOWN, withNotice, withUnshownRequests } from "./not-all-shown.js";
+import { approvalWords, holdsUnshown, UNSHOWN, withNotice, withUnshownRequests } from "./not-all-shown.js";
 import { isJsonObject, stringMember, withoutProtoMembers } from "./json-guards.js";
 import { withoutMediaContent } from "./remember.js";
 import { emitUnknownNative, holdsUnknownNative, isUnknownPart, readableEvent } from "./unknown-native.js";
@@ -1136,6 +1141,12 @@ function mapBlockReason(reason: string): "safety" | "blocklist" | "prohibited" |
   }
 }
 
+/** The type of a file, read like a text. */
+function typeOf(file: unknown): string | undefined {
+  const type = stringMember(file, "mimeType");
+  return type !== undefined ? publicErrorText(type) : undefined;
+}
+
 // ─── inlineData.mimeType → AgBlock type (spec §2) ─────────────────────────────
 // Route a Gemini Blob by its MIME type to the matching AgBlock media arm. base64
 // is the only source kind Gemini inlineData carries (Blob = {mimeType, data}).
@@ -1295,13 +1306,16 @@ function unshownRequests(native: JsonValue, marked: JsonValue | undefined): Read
   })]);
 }
 
-/** The input of ADK's own request, for a yes, a sign-in or an answer, with the words of its question as they stand in the question. */
-function withPublicWords(input: JsonValue): JsonValue {
+/** The input of ADK's own request, for a yes, a sign-in or an answer, as it stands in the question. */
+function asInTheQuestion(input: JsonValue): JsonValue {
   if (!isJsonObject(input)) return input;
   const read = (name: string, value: JsonValue): JsonValue => {
     if (name === "message" && typeof value === "string") return publicAskText(value);
-    const isOfTheYes = name === "toolConfirmation" || name === "tool_confirmation";
-    return isOfTheYes && isJsonObject(value) && typeof value["hint"] === "string" ? { ...value, hint: publicAskText(value["hint"]) } : value;
+    if (name === "authConfig" || name === "auth_config") return publicSetUp(value);
+    if (name === "payload") return withoutLogins(value);
+    if (name === "response_schema") return publicAskSchema(withoutLogins(value));
+    if ((name !== "toolConfirmation" && name !== "tool_confirmation") || !isJsonObject(value)) return value;
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, k === "hint" && typeof v === "string" ? approvalWords(v) : k === "payload" ? withoutLogins(v) : v]));
   };
   return Object.fromEntries(Object.entries(input).map(([name, value]) => [name, read(name, value)]));
 }
@@ -1321,7 +1335,7 @@ function reservedCallAsk(
   isUnshown: boolean
 ): { ask: AgPausedAsk; originalId?: string } {
   if (name === ADK_REQUEST_INPUT) {
-    const schema = args["response_schema"];
+    const schema = publicAskSchema(withoutLogins(args["response_schema"] ?? null));
     const message = stringMember(args, "message");
     const payload = args["payload"];
     return {
@@ -1332,14 +1346,14 @@ function reservedCallAsk(
         resumeBinding: "id",
         ...(message !== undefined ? { message: publicAskText(message) } : {}),
         ...(isJsonObject(schema) ? { schema } : {}),
-        ...(payload !== undefined ? { metadata: { payload } } : {}),
+        ...(payload !== undefined ? { metadata: { payload: withoutLogins(payload) } } : {}),
       },
     };
   }
   if (name === ADK_REQUEST_CREDENTIAL) {
     const originalId =
       stringMember(args, "functionCallId") ?? stringMember(args, "function_call_id");
-    const authConfig = memberOf(args, "authConfig") ?? null;
+    const authConfig = publicSetUp(memberOf(args, "authConfig") ?? null);
     const message = stringMember(args, "message");
     const view = adkAuthConfigView(authConfig);
     return {
@@ -1366,9 +1380,9 @@ function reservedCallAsk(
   const payload = memberOf(confirmation, "payload");
   const metadata: { [k: string]: JsonValue } = {};
   if (typeof confirmed === "boolean") metadata["confirmed"] = confirmed;
-  if (payload !== undefined) metadata["payload"] = payload;
+  if (payload !== undefined) metadata["payload"] = withoutLogins(payload);
   if (originalId !== undefined) metadata["originalFunctionCallId"] = originalId;
-  const own = hint !== undefined && !isAdkHint(hint) ? publicAskText(hint) : undefined;
+  const own = hint !== undefined && !isAdkHint(hint) ? approvalWords(hint) : undefined;
   const said = isUnshown ? withNotice(own) : own;
   return {
     ask: {
@@ -1413,9 +1427,12 @@ function hasLiveContent(ev: AdkEvent): boolean {
 // ADK gives them by default; a member's other value, or any other member,
 // maps to something. The `actions` members are listed below.
 const NO_EMIT_EVENT_MEMBERS: ReadonlySet<string> = new Set(["invocationId", "author", "id", "timestamp"]);
-/** The saved files with their versions. Anything else than a plain version is a value the facet can't read. */
-const fileVersions = (delta: JsonValue, limit: ReadLimit): JsonValue =>
-  isJsonObject(delta) ? Object.fromEntries(Object.entries(delta).map(([file, version]) => [file, typeof version === "object" && version !== null ? unreadNative(version, limit) : version])) : unreadNative(delta, limit);
+/** The saved files with their versions. Anything else than a plain version is a value the facet can't read, and so is the name it has. */
+function fileVersions(delta: JsonValue, limit: ReadLimit): JsonValue {
+  if (!isJsonObject(delta)) return unreadNative(delta, limit);
+  const nameOf = publicNames(delta);
+  return Object.fromEntries(Object.entries(delta).map(([file, version]) => (typeof version === "number" ? [file, version] : [nameOf(file), unreadNative(version, limit)])));
+}
 
 const NO_EMIT_ACTION_MEMBERS: ReadonlySet<string> = new Set(["artifactDelta", "requestedAuthConfigs", "requestedToolConfirmations"]);
 
@@ -2282,7 +2299,7 @@ function driveAdkPart(
     // them to the allowlist (see scrubAdkAuthConfig) before they reach
     // tool.args.* and the folded tool-call block.
     const rawInput: JsonValue = JsonValue.parse(fc.args ?? {});
-    const input: JsonValue = fc.name === ADK_REQUEST_CREDENTIAL ? withPublicWords(scrubCredentialCallArgs(rawInput)) : fc.name === ADK_REQUEST_CONFIRMATION ? withPublicWords(readAs("confirmationArgs", rawInput, limit)) : fc.name === ADK_REQUEST_INPUT ? withPublicWords(rawInput) : rawInput;
+    const input: JsonValue = fc.name === ADK_REQUEST_CREDENTIAL ? asInTheQuestion(scrubCredentialCallArgs(rawInput)) : fc.name === ADK_REQUEST_CONFIRMATION ? asInTheQuestion(readAs("confirmationArgs", rawInput, limit)) : fc.name === ADK_REQUEST_INPUT ? asInTheQuestion(rawInput) : rawInput;
     const longRunning =
       event.longRunningToolIds !== undefined && event.longRunningToolIds.includes(toolCallId)
         ? true
@@ -2365,11 +2382,17 @@ function driveAdkPart(
     if (mediaParts !== undefined) {
       a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: withReadRecords(reduceCarried(mediaParts), limit) });
     }
+    const readResult = (): FunctionResponseToolDoneFields & ToolResultClassification => {
+      try {
+        return { ...functionResponseToToolDoneFields(fr.name, carried), ...classifyFunctionResponse(carried, toolCallId, event.actions) };
+      } catch {
+        return { content: [], outcome: "error", isError: true, errorText: UNREADABLE };
+      }
+    };
     a.toolDone({
       toolCallId,
-      ...functionResponseToToolDoneFields(fr.name, carried),
       // SPEC §8.0 item 25: see classifyFunctionResponse.
-      ...classifyFunctionResponse(carried, toolCallId, event.actions),
+      ...readResult(),
       turnId,
       ...(resultMessageId !== undefined ? { messageId: resultMessageId } : {}),
       providerMetadata:
@@ -2395,7 +2418,7 @@ function driveAdkPart(
   // After a fault, a rebuild sees a stand-in for the content (remember.ts), so
   // nothing here may decide by the content itself, its length included.
   if (part.inlineData !== undefined) {
-    const mimeType = stringMember(part.inlineData, "mimeType");
+    const mimeType = typeOf(part.inlineData);
     const data = stringMember(part.inlineData, "data");
     if (mimeType !== undefined && data !== undefined) {
       const displayName = stringMember(part.inlineData, "displayName");
@@ -2445,7 +2468,7 @@ function driveAdkPart(
         uri: linkOf(fileUri),
         // stringMember: a JSON-null mimeType is absent (null guard; it rode
         // the block as `null`, which the schema rejects).
-        mimeType: stringMember(part.fileData, "mimeType"),
+        mimeType: typeOf(part.fileData),
       });
       // genai 2.24.0 FileData.displayName: resource-link has no name slot
       // (SPEC §2), so it rides a sibling provider-raw keyed by the wire path.
@@ -2658,15 +2681,16 @@ function driveAdkTopLevel(
       // the same turnId), `maybeCloseTurn` folds them into
       // `turn.done.outcome.paused.asks[]` instead of fabricating success
       // (audit M26).
-      for (const [callId, authConfig] of Object.entries(actions.requestedAuthConfigs)) {
+      for (const [callId, requested] of Object.entries(actions.requestedAuthConfigs)) {
         if (askedOriginals?.has(callId) === true) continue;
+        const authConfig = publicSetUp(JsonValue.parse(requested));
         const view = adkAuthConfigView(authConfig);
         const ask: AgPausedAsk = {
           askId: `auth_${callId}`,
           kind: "auth",
           toolCallId: callId,
           ...(view !== undefined ? { authConfig: view } : {}),
-          metadata: { authConfig: scrubAdkAuthConfig(JsonValue.parse(authConfig)) },
+          metadata: { authConfig: scrubAdkAuthConfig(authConfig) },
         };
         a.emit({ type: "hitl.ask", ...ask });
         trackPendingAsk(pendingAsks, turnId, ask);
@@ -2681,12 +2705,12 @@ function driveAdkTopLevel(
         if (askedOriginals?.has(callId) === true) continue;
         const metadata: { [k: string]: JsonValue } = {};
         if (conf.confirmed !== undefined) metadata["confirmed"] = conf.confirmed;
-        if (conf.payload !== undefined) metadata["payload"] = JsonValue.parse(conf.payload);
+        if (conf.payload !== undefined) metadata["payload"] = withoutLogins(JsonValue.parse(conf.payload));
         const ask: AgPausedAsk = {
           askId: `approval_${callId}`,
           kind: "approval",
           toolCallId: callId,
-          ...(conf.hint !== undefined && !isAdkHint(conf.hint) ? { message: publicAskText(conf.hint) } : {}),
+          ...(conf.hint !== undefined && !isAdkHint(conf.hint) ? { message: approvalWords(conf.hint) } : {}),
           ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
         };
         a.emit({ type: "hitl.ask", ...ask });
@@ -3898,7 +3922,9 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         ...(um.promptTokensDetails !== undefined ? { promptTokensDetails: um.promptTokensDetails } : {}),
         ...(response !== undefined ? { responseTokensDetails: response } : {}),
       }, limit);
-      const entry = isJsonObject(read) ? read : {};
+      // The kinds of the counts are read like texts.
+      const counts = unreadNative(read, limit);
+      const entry = isJsonObject(counts) ? counts : {};
       if ((bare || named) && Object.keys(entry).length > 0) pendingUsageDetails.set(turnId, [...(pendingUsageDetails.get(turnId) ?? []), entry]);
     }
     // A bare report's details wait until the invocation shows it is Live. The
