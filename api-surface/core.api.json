@@ -745,11 +745,32 @@
       "export declare function normalizerErrorCode(err: unknown): string;"
     ]
   },
+  "publicAskAddresses": {
+    "module": "public-ask-text",
+    "tag": "beta",
+    "decl": [
+      "export declare function publicAskAddresses(part: JsonValue, stays?: ReadonlySet<string>, { isSignIn }?: {\n    readonly isSignIn?: boolean;\n}): JsonValue;"
+    ]
+  },
+  "publicAskSchema": {
+    "module": "public-ask-text",
+    "tag": "beta",
+    "decl": [
+      "export declare function publicAskSchema(schema: JsonValue): JsonValue;"
+    ]
+  },
   "publicAskText": {
     "module": "public-ask-text",
     "tag": "beta",
     "decl": [
       "export declare const publicAskText: (words: string) => string;"
+    ]
+  },
+  "publicData": {
+    "module": "public-native",
+    "tag": "beta",
+    "decl": [
+      "export declare function publicData(address: string, { limit }?: {\n    readonly limit?: ReadLimit;\n}): string;"
     ]
   },
   "publicErrorCode": {
@@ -773,11 +794,25 @@
       "export declare function publicErrorText(text: string): string;"
     ]
   },
+  "publicFile": {
+    "module": "public-native",
+    "tag": "beta",
+    "decl": [
+      "export declare function publicFile(value: string, isFile?: boolean): string | undefined;"
+    ]
+  },
   "publicLink": {
     "module": "public-link",
     "tag": "beta",
     "decl": [
       "export declare const publicLink: (link: string, { limit }?: {\n    limit?: ReadLimit;\n}) => string;"
+    ]
+  },
+  "publicNames": {
+    "module": "public-native",
+    "tag": "beta",
+    "decl": [
+      "export declare function publicNames(members: object, { failure }?: {\n    readonly failure?: boolean;\n}): (name: string) => string;"
     ]
   },
   "publicNative": {
@@ -792,6 +827,13 @@
     "tag": "beta",
     "decl": [
       "export declare const publicTitle: (title: string) => string;"
+    ]
+  },
+  "publicValues": {
+    "module": "public-native",
+    "tag": "beta",
+    "decl": [
+      "export declare function publicValues(members: object): (name: string | number, value: JsonValue) => JsonValue;"
     ]
   },
   "readLimit": {
@@ -890,6 +932,13 @@
     "tag": "beta",
     "decl": [
       "export declare function withAtomicPush(createInner: () => Normalizer, opts?: AtomicPushOptions): Normalizer;"
+    ]
+  },
+  "withoutLogins": {
+    "module": "address-login",
+    "tag": "public",
+    "decl": [
+      "export declare const withoutLogins: (value: JsonValue) => JsonValue;"
     ]
   }
 }

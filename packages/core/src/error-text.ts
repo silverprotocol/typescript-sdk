@@ -217,11 +217,13 @@ const escaped = (all: string, name: string, sign: string, _depth: string | undef
 const PRIVATE_KEY = /-----BEGIN [A-Z ]{0,30}PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]{0,30}PRIVATE KEY-----|$)/g;
 
 /** Each of {@link NAMES} has one of these in it. */
-const IN_NAMES = ["authorization", "cookie", "token", "key", "secret", "passw", "passphrase", "pwd", "credential", "-auth"];
+export const IN_NAMES = ["authorization", "cookie", "token", "key", "secret", "passw", "passphrase", "pwd", "credential", "-auth"];
 const IN_LINK_NAMES = [...IN_NAMES, "sig", "code", "auth", "jwt", "x-amz-", "x-goog-"];
 const [AUTHORIZATION, COOKIE, PASSWORDS, SCHEME_WORDS] = [["authorization"], ["cookie"], ["passw", "passphrase", "pwd"], ["bearer", "basic"]];
 const QUOTES = ['"', "'"];
 const ESCAPED_QUOTES = ['\\"', "\\'"];
+/** What follows `Bearer` or `Basic`. */
+const SCHEME_AND_VALUE: Rule = [new RegExp(`(?=Bearer|Basic)${BEFORE_KEY}(Bearer|Basic)(\\s{1,5}|${ESCAPE}20|\\+)(?!(?:Bearer|Basic)\\b)(${RUN}${BROKEN})`, "gi"), (all, scheme, space, value) => (isValue(value!) ? `${scheme}${space}${REMOVED}` : all!), SCHEME_WORDS];
 const RULES: readonly Rule[] = [
   // A member or setting with its value in quotes, or a list of them: the whole value, whatever is in it. The quotes can
   // be escaped, any number of times.
@@ -242,7 +244,7 @@ const RULES: readonly Rule[] = [
   [withoutCookies, "", COOKIE, ["="]],
   [new RegExp(`(pass(?:word|wd|phrase)|pwd)(=)(?!\\[removed\\])[^\\s,;"'<>\\\\]+${BROKEN}`, "gi"), `$1$2${REMOVED}`, PASSWORDS, ["="]],
   [new RegExp(`(${NAMES})(\\s{0,5}[:=]\\s{0,5})([^\\s,;"'&<>()\\\\\\[\\]{}]+${BROKEN})`, "gi"), (all, name, sign, value) => (isMade(value!) ? `${name}${sign}${REMOVED}` : all!), IN_NAMES, [":", "="]],
-  [new RegExp(`(?=Bearer|Basic)${BEFORE_KEY}(Bearer|Basic)(\\s{1,5}|${ESCAPE}20|\\+)(?!(?:Bearer|Basic)\\b)(${RUN}${BROKEN})`, "gi"), (all, scheme, space, value) => (isValue(value!) ? `${scheme}${space}${REMOVED}` : all!), SCHEME_WORDS],
+  SCHEME_AND_VALUE,
   // A long value right after the word: "unknown key 7f3a…".
   [new RegExp(`((?:key|token|secret|credential|password)s?(?: provided| given| is| was)?[\\s:=,'"\`(]{1,5})([A-Za-z0-9_-]{24,})(?![\\w-]|\\*\\*)`, "gi"), (all, word, value) => (/\d/.test(value!) ? `${word}${REMOVED}` : all!), IN_NAMES],
   ...KEYS,
@@ -482,6 +484,8 @@ export function withoutUserinfo(text: string): string {
 
 /** A text without the keys that say what they are, the rest as it is. */
 export const withoutKeys = (text: string): string => (text.length < SHORTEST_KEY ? text : withRules(text, KEYS));
+/** A text without what follows `Bearer` or `Basic` in it, the rest as it is. */
+export const withoutSchemes = (text: string): string => withRules(text, [SCHEME_AND_VALUE]);
 /** Each of {@link KEYS} finds nothing shorter. An address can have very many parts, and most of them are short. */
 const SHORTEST_KEY = 14;
 

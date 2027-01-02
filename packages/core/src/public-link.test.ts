@@ -82,3 +82,12 @@ it("isLink", () => {
   const names = ["url", "image_url", "sourceUri", "imageURL", "href", "link", "title", "curl", "blink", "urls"];
   expect(names.map((name) => isLink("x y", name))).toEqual([true, true, true, true, true, true, false, false, false, false]);
 });
+
+it("a link without a password stays, however long and whatever stands in its query", () => {
+  const links = [
+    "https://accounts.example.com/o?redirect_uri=https://app.example.com/&scope=read:user&login=ann@a.example", "https://share.example.com/s?u=https://docs.example.com/a/&title=Plan:Q3&to=team@a.example",
+    "https://a.example/?u=//b.example&user[email]=me@c.example", "https://a.example/?next=https%3A%2F%2Fb.example%2F%3Fcc%3Dme%2540c.example", "https://a.example/@ann/post?at=12:30@hall#a@b",
+    "//cdn.example.com/a@2x.png", "/cb?r=/@ann", `https://a.example/?${"to=ann@b.example&".repeat(20_000)}x=1`,
+  ];
+  for (const link of links) expect(publicLink(link) === link, link.slice(0, 90)).toBe(true);
+});

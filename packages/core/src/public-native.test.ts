@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type JsonValue } from "./agjson.js";
-import { publicNative, readLimit } from "./public-native.js";
+import { publicData, publicFile, publicNames, publicNative, publicValues, readLimit } from "./public-native.js";
 
 const KEY = "Fake7739";
 const WHY = "the lantern is out";
@@ -251,4 +251,72 @@ describe("publicNative: a text in an address, and more names for a token", () =>
     for (const name of ["page_token", "nextPageToken", "NextToken", "prev_page_token", "continuation-token", "$skiptoken", "%24deltatoken", "pagination_token", "paginationToken", "start_token", "resumeToken", "scroll_token", "syncToken", "tokens"]) expect(u(`https://h.example/?${name}=abc`)).toBe(`https://h.example/?${name}=abc`);
     expect(u("https://h.example/?q=a%20b&x=100%")).toBe("https://h.example/?q=a%20b&x=100%");
   });
+});
+
+describe("a large file", () => {
+  it("stays whole, and what stands beside it goes out", () => {
+    for (const file of ["A".repeat(9_000_000), `data:image/png;base64,${"A".repeat(9_000_000)}`]) for (const name of ["data", "note"]) expect(JSON.stringify(publicNative({ id: "a", [name]: file })) === JSON.stringify({ id: "a", [name]: file })).toBe(true);
+  });
+  it("is told from a text by what can stand in base64", () => {
+    const line = "Ab9+".repeat(19);
+    const file = Array.from({ length: 6 }, () => line).join("\n");
+    expect([publicFile(file), publicFile("Ab9+".repeat(20), true), publicFile(`${file.slice(0, -2)}==`)]).toEqual([file, "Ab9+".repeat(20), `${file.slice(0, -2)}==`]);
+    expect([publicFile("Ab9+".repeat(20)), publicFile(`${file} a text`), publicFile(`NAME=${file}`)]).toEqual([undefined, undefined, undefined]);
+  });
+});
+
+it("a data address and a text with such a word at its beginning stay as they are", () => {
+  const read = (text: string): unknown => publicNative({ text });
+  for (const text of ["data: 12 rows, 3 columns", "data:text/plain,a%20word", "data:image/png;name=token;base64,iVBORw0KGgo=", "data:;auth=x1;base64,iVBORw0KGgo=", "data:text/plain;charset=utf-8,Hi, all", "data:image/svg+xml;key=logo;base64,PHN2Zz4=", "data:text/csv;code=20270102,id name", "data:text/plain; charset=utf-8;key=abc,hello%20world", "data:text/csv ;code=20270102,id,name\nann,12"]) expect(read(text)).toEqual({ text });
+});
+
+it("the names of members stay, also those that are an address", () => {
+  const members = { id: 1, "x-request-id": 2, "https://a.example/x?b=1": 3, "Content-Type": 4, "password:min_length": 5, "12:30": 6, "a b": 7, "npm:react@18.2.0": 8, "12:30@hall": 9, "user:ann@a.example": 10, "image:tag@sha256:0a1b": 11 };
+  expect(publicNative(members)).toEqual(members);
+  for (const failure of [true, false]) expect(Object.keys(members).map(publicNames(members, { failure }))).toEqual(Object.keys(members));
+});
+
+it("a name that can't go out has one number, whoever asks for it and in whichever order", () => {
+  const long = ["a", "b", "c"].map((letter) => letter.repeat(10_001));
+  const members = Object.fromEntries([...long, "id"].map((name) => [name, name.slice(0, 2)]));
+  const numbered = ["[removed]", "[removed] 2", "[removed] 3"];
+  const nameOf = publicNames(members);
+  expect([nameOf(long[2]!), nameOf(long[0]!), nameOf(long[1]!), nameOf(long[2]!), nameOf("id")]).toEqual([numbered[2], numbered[0], numbered[1], numbered[2], "id"]);
+  expect(publicNative(members)).toEqual({ [numbered[0]!]: "aa", [numbered[1]!]: "bb", [numbered[2]!]: "cc", id: "id" });
+});
+
+it("`publicValues` takes what a name calls a secret, and no count, no switch and no other value", () => {
+  const read = (members: { [k: string]: JsonValue }): unknown => Object.fromEntries(Object.entries(members).map(([name, value]) => [name, publicValues(members)(name, value)]));
+  expect(read({ password: "x", api_key: "a", DB_PASSWORD: "b", token: "abc", secret: ["a", "b"], pin: "1", passwd: 1234 })).toEqual({ password: "[removed]", api_key: "[removed]", DB_PASSWORD: "[removed]", token: "[removed]", secret: ["[removed]", "[removed]"], pin: "1", passwd: "[removed]" });
+  const stays = { note: "x", password: 0, db_password: 1, password_attempts: 3, max_tokens: 9, tokens: 5, token: 512, passphrase: null, pwd: "/home/ann/project", secret: { a: "x" }, api_key: "", author: "Ann", keyboard: "us" };
+  expect(read(stays)).toEqual(stays);
+  const list = ["id", "name", "password", "created_at"];
+  expect(list.map((value, i) => publicValues(list)(i, value))).toEqual(list);
+});
+
+it("the way of the README through the data of a failed tool keeps what is no secret", () => {
+  function byName(value: JsonValue, depth = 0): JsonValue {
+    if (typeof value === "string") return /^\s*data:/i.test(value) ? publicData(value) : value;
+    if (typeof value !== "object" || value === null) return value;
+    if (depth === 500) return "[removed]";
+    if (Array.isArray(value)) return value.map((one) => byName(one, depth + 1));
+    const valueOf = publicValues(value);
+    return Object.fromEntries(Object.entries(value).map(([name, one]) => [name, byName(valueOf(name, one), depth + 1)]));
+  }
+  const failed: JsonValue = { ok: false, tries: 3, token: "x", list: [{ secret: "y", note: "kept" }, ["id", "password", "name"]], usage: { total_tokens: 12 }, picture: `data:image/png;base64,${"Ab9+".repeat(40)}` };
+  const shown = publicNative(byName(failed));
+  expect(shown).toEqual({ ok: false, tries: 3, token: "[removed]", list: [{ secret: "[removed]", note: "kept" }, ["id", "password", "name"]], usage: { total_tokens: 12 }, picture: `data:image/png;base64,${"Ab9+".repeat(40)}` });
+  let deep: JsonValue = "x";
+  for (let i = 0; i < 100_000; i++) deep = i % 2 === 0 ? [deep] : { deep };
+  expect(JSON.stringify(byName(deep))).toContain("[removed]");
+});
+
+it("a file in either kind of base64 is a file, and a short name or a list of settings is none", () => {
+  for (const file of ["Ab9-_".repeat(100), Array(9).fill("Ab9+/".repeat(15)).join("\r\n")]) expect(publicFile(file)).toBe(file);
+  for (const text of [Array(30).fill("a-name_of-20-letters").join("\n"), "Ab9-_+/c".repeat(60), "my-name_of-a_thing", "Ab9-_".repeat(20), Array(30).fill("NAME_OF=a_value-of").join("\n")]) expect([publicFile(text), publicFile(text, true)]).toEqual([undefined, undefined]);
+});
+
+it("a file and a text in an address stay in what failed, in the letters of both kinds of base64", () => {
+  const line = "Ab9-_".repeat(15);
+  for (const address of [`data:image/png;base64,${"Ab9+".repeat(40)}`, `data:application/pdf;name=a.pdf;base64,${line.repeat(8)}`, `data:text/plain;base64,${btoa("a word")}`, "data:text/plain,a%20word", "data:,", "data:image/svg+xml,%3Csvg%2F%3E", "a word"]) expect(publicData(address)).toBe(address);
 });

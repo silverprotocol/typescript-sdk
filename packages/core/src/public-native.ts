@@ -4,7 +4,8 @@
  * there is to go by.
  */
 import type { JsonValue } from "./agjson.js";
-import { publicErrorCode, publicErrorObject, publicErrorText, untilNothingGoes, withoutKeys, withoutKeysInAddress, withoutUserinfo } from "./error-text.js";
+import { IN_NAMES, publicErrorCode, publicErrorObject, publicErrorText, untilNothingGoes, withoutKeys, withoutKeysInAddress, withoutSchemes, withoutUserinfo } from "./error-text.js";
+import { isLink } from "./public-link.js";
 import { toJsonValueSafe } from "./wire.js";
 
 type Members = { readonly [k: string]: JsonValue };
@@ -47,7 +48,9 @@ const REMOVED = "[removed]";
 const isKey = (v: string): boolean => v.length <= 300 && withoutKeys(v.replace(/={1,2}$/, "")) === REMOVED;
 /** What a provider signed or sealed and needs back unchanged, and the bytes of a file. */
 const isSealed = (name: string, v: JsonValue): boolean =>
-  isText(v) && !isKey(v) && ((/^(?:thought)?signature$|^encryptedcontent$|^redactedthinking$/.test(name) && /^[\w+/=-]+$/.test(v)) || (/^(?:data|blob|bytes)$/.test(name) && /^[A-Za-z0-9+/=\r\n]{64,}$/.test(v)));
+  isText(v) && !isKey(v) && ((/^(?:thought)?signature$|^encryptedcontent$|^redactedthinking$/.test(name) && v !== "" && !/[^\w+/=-]/.test(v)) || (/^(?:data|blob|bytes)$/.test(name) && isBase64(v, 64)));
+/** Asked for a sign that is none of them: a pattern for the whole of a large file fails, as it keeps each sign in mind. */
+const isBase64 = (v: string, least: number): boolean => v.length >= least && !/[^A-Za-z0-9+/=\r\n]/.test(v);
 /** What a tool or a call of one has beside its name: such a name is not an error's. */
 const OF_A_TOOL: ReadonlySet<string> = new Set([...SCHEMAS, "args", "arguments", "input", "callid", "toolcallid"]);
 
@@ -55,7 +58,64 @@ const OF_A_TOOL: ReadonlySet<string> = new Set([...SCHEMAS, "args", "arguments",
 export const NAMES_AN_ADDRESS = /(?:^|[_-])(?:url|uri|href|link)$|(?:Url|URL|Uri|URI|Href|Link)$/;
 const ADDRESS = /^[a-z][a-z0-9+.-]*:\/\/\S+$/i;
 /** Bytes. A `data:` address without base64 is a text, and so is one that says base64 and holds something else. */
-const DATA = /^data:(?!text\/)[^,\s]{0,200};base64,[\w+/=%\r\n-]*$|^data:[^,\s]{0,200};base64,[A-Za-z0-9+/=%\r\n]*$|^[A-Za-z0-9+/=\r\n]{400,}$/;
+function isOneFile(v: string): boolean {
+  if (isBase64(v, 400)) return true;
+  const begin = v.indexOf(",") + 1;
+  const [head, bytes] = [v.slice(0, begin), v.slice(begin)];
+  return (/^data:(?!text\/)[^,\s]{0,200};base64,$/.test(head) && !/[^\w+/=%\r\n-]/.test(bytes)) || (/^data:[^,\s]{0,200};base64,$/.test(head) && !/[^A-Za-z0-9+/=%\r\n]/.test(bytes));
+}
+
+/**
+ * For the bytes of a file, written as base64: the value as it came. `undefined`: it is a text, which then has to be read as one. A value of
+ * fewer than 400 letters is a file only if `isFile` says so, for example since it stands in a member `data` or `blob`, and then from 64 letters
+ * on. One that begins with a known key, or has one at the beginning of a line, is read as a text.
+ *
+ * {@link publicNative} does it itself. For a package that goes through such data in its own way, before it reads a text.
+ *
+ * @beta
+ */
+export function publicFile(value: string, isFile = false): string | undefined {
+  return isBase64(value, isFile ? 64 : 400) || (value.length >= 400 && /[-_]/.test(value)) ? (holdsAFile(value) ? value : undefined) : undefined;
+}
+/** Whether the bytes are those of a file, and no known key stands at their beginning or at the beginning of a line. With `-` or `_` only one
+ *  unbroken run is a file, and without `+` and `/`: in lines it can be a list of names, and nothing writes base64 with all four. */
+function holdsAFile(bytes: string): boolean {
+  const isInLinks = /[-_]/.test(bytes);
+  const plain = isInLinks ? bytes.replaceAll("-", "+").replaceAll("_", "/") : bytes;
+  if (!isBase64(plain, 64) || (isInLinks && /[+/\r\n]/.test(bytes))) return false;
+  try {
+    atob(plain);
+  } catch {
+    return false; // no base64 after all
+  }
+  const begins = bytes.split(/[\r\n]+/).map((line) => line.slice(0, LONGEST_BEGINNING)).join("\n");
+  return !withoutKeys(begins).split("\n").some((line) => line.startsWith(REMOVED));
+}
+const LONGEST_BEGINNING = 300;
+
+/**
+ * A `data:` address in what a failed tool left, as it may go out. A text in it is read as {@link publicNative} reads it. What stands before
+ * the comma is read like the text of a failure, and so is what stands behind it if that is no file after all. The bytes of a file stay,
+ * also in the letters that base64 has in links. It gives the same for the same address, whatever was read before.
+ *
+ * Any other value is read as a text. `limit`: as for {@link publicNative}.
+ *
+ * @beta
+ */
+export function publicData(address: string, { limit }: { readonly limit?: ReadLimit } = {}): string {
+  try {
+    const all = publicNative(address, limit !== undefined ? { limit } : {});
+    if (typeof all !== "string") return REMOVED;
+    const read = all;
+    const begin = read.indexOf(",") + 1;
+    const [head, bytes] = [read.slice(0, begin), read.slice(begin)];
+    if (!/^\s*data:/i.test(head) || !/;base64,$/i.test(head)) return publicErrorText(read);
+    const mark = head.length - ";base64,".length; // it says what the rest is, whatever goes before it
+    return publicErrorText(head.slice(0, mark)) + head.slice(mark) + (holdsAFile(bytes) ? bytes : publicErrorText(bytes));
+  } catch {
+    return REMOVED;
+  }
+}
 
 /** Parameters that sign a link, which goes out so that it can be opened. A `token` can sign one too, but it can as
  *  well sign a user in, and here nothing tells which. */
@@ -116,9 +176,19 @@ function dataText(v: string, budget: ReadLimit): string {
   }
 }
 
+/** A text that only begins like a `data:` address: a blank stands before its first comma, and no kind of file before that. What stands there
+ *  has to be read, too. The parameters of an address cost nothing. */
+const KIND_OF_FILE = /^data:\s*(?:[^\s/;,]+\/[^\s;,]+\s*)?[;,]/i;
+function isHeadOfText(v: string): boolean {
+  const head = v.slice(0, v.indexOf(",") + 1).trim();
+  return !/;base64,$/i.test(head) && /\s/.test(head) && !KIND_OF_FILE.test(head) && publicErrorText(head) !== head;
+}
+
 /** A link without its user and password, a parameter named for a credential, or a key that says what it is. */
-const address = (v: string): string =>
-  withoutUserinfo(v).split(/(?=[?&#;])/).map((part) => {
+const address = (v: string): string => withoutKeysInParameters(withoutUserinfo(v));
+/** The same without its first part, for an address whose login has been looked for. */
+export const withoutKeysInParameters = (v: string): string =>
+  v.split(/(?=[?&#;])/).map((part) => {
     if (part.length < 3) return part; // a sign and at most one more: no name with a value
     const [, sign, name, value] = /^([?&#;])([^=]*)=([\s\S]*)$/.exec(part) ?? [];
     if (name === undefined) return withoutKeysInAddress(part);
@@ -146,6 +216,88 @@ export interface ReadLimit {
  * @beta
  */
 export const readLimit = (): ReadLimit => ({ left: MOST });
+
+/**
+ * For the names of one object's members, as they may go to clients: some list their servers by an address, or their accounts by a key. A
+ * known key, a login and what follows `Bearer` or `Basic` in a name go as they go from a value, and a name that is an address and nothing else is read like one. Every
+ * other name stays. Two names that read alike get a number, so that no member takes the place of another: `[removed]`, `[removed] 2`.
+ *
+ * {@link publicNative} does it itself. For a package that goes through such data in its own way: call it once for each object, and then
+ * the result once for each of its names, in their order. `failure`: the object is what a failed call left, so that an address is read by
+ * {@link publicErrorText}, as its value is. Otherwise what signs a link stays.
+ *
+ * @beta
+ */
+export function publicNames(members: object, { failure = false }: { readonly failure?: boolean } = {}): (name: string) => string {
+  const given = new Set<string>();
+  const last = new Map<string, number>();
+  const names = new Map<string, string>();
+  const give = (name: string): string => {
+    const had = names.get(name);
+    if (had !== undefined) return had;
+    const read = readName(name, failure);
+    let free = read;
+    if (read !== name) for (let n = last.get(read) ?? 1; given.has(free) || Object.hasOwn(members, free); last.set(read, n)) free = `${read} ${++n}`;
+    if (read !== name) given.add(free);
+    names.set(name, free);
+    return free;
+  };
+  let isRead = false;
+  return (name) => {
+    // All of them in their order, so that a name has the same number whoever asks, and for whichever name first.
+    if (!isRead) for (const one of Object.keys(members)) give(one);
+    isRead = true;
+    return give(name);
+  };
+}
+/** No real name is so long, and reading a longer one would hold up all else. */
+const LONGEST_NAME = 10_000;
+function readName(name: string, failure: boolean): string {
+  if (name.length > LONGEST_NAME) return REMOVED;
+  try {
+    if (isLink(name)) {
+      const read = failure ? untilNothingGoes(name, publicErrorText) : publicNative(name);
+      return typeof read === "string" ? read : REMOVED;
+    }
+    return untilNothingGoes(name, (one) => withoutSchemes(withoutKeys(withoutUserinfo(one))));
+  } catch {
+    return REMOVED;
+  }
+}
+
+/**
+ * For the values of one object that a failed tool left, as they may go to clients. One whose name says that it is a secret, such as
+ * `password`, `api_key` or `token`, becomes `[removed]`, by the same names as in the text of a failure: {@link publicErrorText}. That holds
+ * for a text and for a list of texts, and for a number only under the name of a password, but for 0 and 1. `pwd` is the folder that a
+ * program works in, and stays. Every other value comes back as it is: read it then as you read any other. In a list no place has a name, so all of its values come back.
+ *
+ * For a package that goes through such data in its own way: call it once for each object or list, and then the result once for each
+ * member, with its name as it came.
+ *
+ * @beta
+ */
+export function publicValues(members: object): (name: string | number, value: JsonValue) => JsonValue {
+  const isList = Array.isArray(members);
+  return (name, value) => {
+    if (isList || typeof name !== "string" || name.toLowerCase() === "pwd" || value === "" || !(isText(value) || typeof value === "number" || isTexts(value))) return value;
+    if (typeof value === "number" && (value === 0 || value === 1 || !NAMES_A_PASSWORD.test(name))) return value;
+    try {
+      return !saysSecret(name) ? value : isTexts(value) ? value.map(() => REMOVED) : REMOVED;
+    } catch {
+      return REMOVED;
+    }
+  };
+}
+const NAMES_A_PASSWORD = /(?:pass(?:word|wd|phrase)|pwd)$/i;
+/** Asked of the reading of a text itself, so that there is one list of names. */
+function saysSecret(name: string): boolean {
+  const small = name.toLowerCase();
+  if (!IN_NAMES.some((word) => small.includes(word))) return false;
+  const asked = JSON.stringify({ [name]: "x" });
+  const read = publicErrorText(asked);
+  // Anything else than these two answers is a fault, and then the value goes.
+  return read !== asked && !(read.startsWith("{") && read.endsWith('"x"}'));
+}
 
 /** What {@link publicNative} does with the errors it finds. */
 export interface PublicNativeOptions {
@@ -211,7 +363,15 @@ export function publicNative(native: unknown, options: PublicNativeOptions = {})
   };
 
   const budget = options.limit ?? readLimit();
-  const text = (v: string): string => (isData(v) && (TEXT_TYPE.test(v) || ANY_TYPE.test(v) || !DATA.test(v)) ? dataText(v, budget) : DATA.test(v) ? v : untilNothingGoes(v, addressOrText));
+  /** What can't be read is no reason to lose the event: only that text goes. */
+  const text = (v: string): string => {
+    try {
+      const read = isData(v) && (TEXT_TYPE.test(v) || ANY_TYPE.test(v) || !isOneFile(v)) ? dataText(v, budget) : isOneFile(v) ? v : untilNothingGoes(v, addressOrText);
+      return isData(v) && isHeadOfText(v) ? untilNothingGoes(read, publicErrorText) : read;
+    } catch {
+      return REMOVED;
+    }
+  };
 
   /** Below a schema: names are properties that it defines, unless what stands there is no definition. The arguments of a
    *  call can have the same name as a schema. */
@@ -220,12 +380,17 @@ export function publicNative(native: unknown, options: PublicNativeOptions = {})
     if (Array.isArray(v)) return v.map(texts);
     if (!isObject(v)) return v;
     const out: { [k: string]: JsonValue } = {};
+    const nameOf = publicNames(v);
     for (const [k, x] of Object.entries(v)) {
       const name = plain(k);
-      if (k === "__proto__" || (isCredential(k) && isText(x) && /^(?=.*\d)\S{8,}$/.test(x))) continue;
-      if (isSealed(name, x)) out[k] = x;
-      else if (NAMES_AN_ERROR.test(name) && ((isText(x) && /\s/.test(x)) || isTexts(x) || (isObject(x) && isText(x["message"])))) out[k] = error(x);
-      else out[k] = texts(x);
+      try {
+        if (k === "__proto__" || (isCredential(k) && isText(x) && /^(?=.*\d)\S{8,}$/.test(x))) continue;
+        if (isSealed(name, x)) out[nameOf(k)] = x;
+        else if (NAMES_AN_ERROR.test(name) && ((isText(x) && /\s/.test(x)) || isTexts(x) || (isObject(x) && isText(x["message"])))) out[nameOf(k)] = error(x);
+        else out[nameOf(k)] = texts(x);
+      } catch {
+        out[nameOf(k)] = REMOVED;
+      }
     }
     return out;
   };
@@ -245,17 +410,22 @@ export function publicNative(native: unknown, options: PublicNativeOptions = {})
     const failed = [v["status"], v["state"], v["type"], v["outcome"], v["level"], v["severity"]].some((x) => isText(x) && FAILED.test(x)) || v["isError"] === true || v["is_error"] === true || v["success"] === false || v["ok"] === false;
     const named = isCredential(v["name"]) || isCredential(v["key"]);
     const out: { [k: string]: JsonValue } = {};
+    const nameOf = publicNames(v);
     for (const [k, x] of Object.entries(v)) {
       if (k === "__proto__") continue;
       const name = plain(k);
-      if (isSealed(name, x)) out[k] = x;
-      else if (SCHEMAS.has(name)) out[k] = texts(x);
-      else if ((isCredential(k) && holds(x)) || isMadeSecret(withoutEncrypted(name), x)) continue;
-      else if (named && name === "value" && holds(x)) out[k] = REMOVED;
-      else if (NAMES_AN_ERROR.test(name) || (name === "cause" && isObject(x) && isText(x["message"]))) out[k] = error(x); // "cause" alone is an ordinary word
-      else if (failed && WORDS_OF_A_FAILURE.test(name) && (isText(x) || isTexts(x))) out[k] = error(x);
-      else if (/^(?:incomplete|status)details$/.test(name) && isObject(x) && isText(x["reason"])) out[k] = { ...(walk(x) as Members), reason: words(x["reason"]) };
-      else out[k] = walk(x);
+      try {
+        if (isSealed(name, x)) out[nameOf(k)] = x;
+        else if (SCHEMAS.has(name)) out[nameOf(k)] = texts(x);
+        else if ((isCredential(k) && holds(x)) || isMadeSecret(withoutEncrypted(name), x)) continue;
+        else if (named && name === "value" && holds(x)) out[nameOf(k)] = REMOVED;
+        else if (NAMES_AN_ERROR.test(name) || (name === "cause" && isObject(x) && isText(x["message"]))) out[nameOf(k)] = error(x); // "cause" alone is an ordinary word
+        else if (failed && WORDS_OF_A_FAILURE.test(name) && (isText(x) || isTexts(x))) out[nameOf(k)] = error(x);
+        else if (/^(?:incomplete|status)details$/.test(name) && isObject(x) && isText(x["reason"])) out[nameOf(k)] = { ...(walk(x) as Members), reason: words(x["reason"]) };
+        else out[nameOf(k)] = walk(x);
+      } catch {
+        out[nameOf(k)] = REMOVED;
+      }
     }
     return out;
   };
