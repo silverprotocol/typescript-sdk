@@ -427,8 +427,11 @@ for what a call or a program gave back before it failed or was cut short.
 - **Why a call was refused goes out without known forms of keys:** your own reason, or the message of a tool's input
   guardrail.
 - **All that a result has loses known forms of keys too, if the SDK marks it as `incomplete` or the call was refused:** its data, its `_meta`, and the
-  addresses and names of its pictures and files. A link
+  addresses and names of its pictures and files. A name of a member in them loses a login and known forms of keys, too,
+  and `[removed]` stands for the value of a member called `password` or the like. A link
   there is read like any text: `[removed]` stands in place of a login or of the signature of a download link, which then no longer opens.
+  **Not a computer call's picture:** the SDK marks no such result as failed, so its picture goes out as your tool gave it. If that's an
+  address, put no key or login into it.
 - **A text that is equal to such a reason** loses the same forms where this package only passes it on, in the same event or a later
   one of the run: in `_meta`, in `providerMetadata` and in the `ext.openai.*` events. Everything else there goes out as it came.
 - **What this can't catch:** a secret with no known form.

@@ -61,10 +61,10 @@ export function cleanNew(value: JsonValue, known: Known, clean: (v: JsonValue) =
   const entries = Object.entries(value).filter(([k]) => k !== "__proto__");
   const fresh = entries.filter(([k]) => isNew(k));
   const cleaned = fresh.length > 0 ? clean(Object.fromEntries(fresh)) : {};
-  return Object.fromEntries(
-    entries.flatMap(([k, v]): [string, JsonValue][] => {
-      if (!isNew(k)) return [[k, cleanNew(v, (known as { readonly [name: string]: Known })[k]!, clean)]];
-      return isObject(cleaned) && Object.hasOwn(cleaned, k) ? [[k, cleaned[k]!]] : [];
-    }),
-  );
+  const read = isObject(cleaned) ? cleaned : {};
+  const kept = entries.flatMap(([k, v]): [string, JsonValue][] => {
+    if (!isNew(k)) return [[k, cleanNew(v, (known as { readonly [name: string]: Known })[k]!, clean)]];
+    return Object.hasOwn(read, k) ? [[k, read[k]!]] : [];
+  });
+  return Object.fromEntries([...kept, ...Object.entries(read).filter(([k]) => !Object.hasOwn(value, k))]); // last: those with another name now
 }

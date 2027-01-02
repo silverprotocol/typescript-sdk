@@ -123,7 +123,7 @@ import {
   type TurnDoneFields,
 } from "@silverprotocol/core";
 import { CleanedTexts, failureText, withoutCopies } from "./failure-copies.js";
-import { carried, cleanPart, cleanTexts, codeOf, functionText, hostedErrorText, lateResult, patchText, shellOutput } from "./failures.js";
+import { carried, cleanData, cleanPart, cleanTexts, codeOf, functionText, hostedErrorText, lateResult, patchText, shellOutput } from "./failures.js";
 import { cleanNew, keepSealed, KNOWN } from "./new-members.js";
 import { hidesArguments, warningsOn, warningText, withWarning } from "./warnings.js";
 import { readable } from "./readable.js";
@@ -4307,14 +4307,14 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           const clean = rawItem.status === "incomplete" || !hasRun;
           const { content, unmapped, omitted } = toolOutputToAgBlocks(rawItem.output, carryMedia, clean);
           const data = extractStructuredContent(event.item.output, event.item.customData);
-          const structuredContent = clean && data !== undefined ? cleanTexts(data) : data;
+          const structuredContent = clean && data !== undefined ? cleanData(data) : data;
           // workspace#21: `customData._meta` → block `_meta`; with `_meta.ui` the
           // payload is MCP-Apps view data → ALSO `uiData` (SPEC.md:332), leaving
           // `structuredContent` as it was (the :340 mapping; ggui's cache marker
           // rides it). §2.1's "exactly one consumer" is per channel (ruled
           // option A). Mirrors claude-agent-sdk/src/index.ts:1926-1946.
           const meta = extractResultMeta(event.item.customData);
-          const resultMeta = clean && meta !== undefined ? AgMeta.parse(cleanTexts(JsonValue.parse(meta))) : meta;
+          const resultMeta = clean && meta !== undefined ? AgMeta.parse(cleanData(JsonValue.parse(meta))) : meta;
           // A CLONE, not an alias: the two channels reach different consumers, and
           // one mutating its copy must not reach the other.
           const uiData =

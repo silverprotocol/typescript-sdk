@@ -3,10 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@silverprotocol/core", async (original) => {
   const core = await original<typeof import("@silverprotocol/core")>();
-  const publicLink = (link: string) => core.publicLink(link).replace("before.example", "after.example");
+  const publicLink = (link: string, options?: Parameters<typeof core.publicLink>[1]) => core.publicLink(link, options).replace("before.example", "after.example");
   const publicTitle = (title: string) => core.publicTitle(title).replace(/^https:\/\/before\.example(?=\S*$)/, "https://after.example");
   const publicErrorText = (text: string) => core.publicErrorText(text).replaceAll("words.example", "other-words.example");
-  return { ...core, publicErrorText, publicLink, publicTitle };
+  const publicData = (address: string, options?: Parameters<typeof core.publicData>[1]) => core.publicData(address, options).replaceAll("words.example", "other-words.example");
+  return { ...core, publicData, publicErrorText, publicLink, publicTitle };
 });
 const { createOpenaiNormalizer } = await import("./index.js");
 
@@ -145,5 +146,43 @@ describe("each part of a tool's result", () => {
   });
   it("CONTROL: one that worked stays as the tool gave it", () => {
     expect(content("completed", { executionStatus: "executed" })).toEqual(parts(url));
+  });
+  describe("the data beside a failed result's text", () => {
+    const picture = `data:image/png;base64,${Buffer.from("any bytes?>".repeat(3000)).toString("base64url")}`;
+    const page = "https://shop.example/p?q=1&page=2";
+    const data = (given: { readonly structuredContent: unknown; readonly _meta?: unknown }, status: string) => {
+      const n = createOpenaiNormalizer({ invokeId: "i" });
+      const rawItem = { type: "function_call_result", callId: "c", name: "t", status, output: [{ type: "input_text", text: "t" }] };
+      const done = n.push({ type: "run_item_stream_event", name: "tool_output", item: { type: "tool_call_output_item", executionStatus: "executed", customData: given, rawItem } } as never).find((e) => e.type === "tool.done");
+      return done?.type === "tool.done" ? { structuredContent: done.structuredContent, _meta: done._meta } : undefined;
+    };
+    it.each(["incomplete", "completed"])("CONTROL: a page's link and a picture's bytes stay (%s)", (status) => {
+      const given = { structuredContent: { url: page, list: [picture], deep: { photo: picture } }, _meta: { "a.example/url": page } };
+      expect(data(given, status)).toEqual(given);
+    });
+    it("what stands before a file's bytes is read, and the bytes stay", () => {
+      const address = (of: string) => `data:image/png;from=${of};base64,aGVsbG8=`;
+      const given = { structuredContent: { list: [address("words.example")], photo: `data:image/png;base64,${KEY}` } };
+      expect(data(given, "incomplete")?.structuredContent).toEqual({ list: [address("other-words.example")], photo: "data:image/png;base64,[removed]" });
+      expect(data(given, "completed")?.structuredContent).toEqual(given.structuredContent);
+    });
+  });
+  describe("a file that stands in its address", () => {
+    const base64 = (text: string) => Buffer.from(text).toString("base64");
+    const given = (address: string, status: string) => {
+      const n = createOpenaiNormalizer({ invokeId: "i", carryToolImagesAndFiles: true });
+      const rawItem = { type: "function_call_result", callId: "c", name: "t", status, output: [{ type: "input_file", file: { url: address } }] };
+      const done = n.push({ type: "run_item_stream_event", name: "tool_output", item: { type: "tool_call_output_item", executionStatus: "executed", rawItem } } as never).find((e) => e.type === "tool.done");
+      return done?.type === "tool.done" ? JSON.stringify(done.content) : undefined;
+    };
+    it.each([
+      ["a picture", `data:image/png;base64,${base64("any bytes")}`],
+      ["a picture in the letters of an address", `data:image/png;base64,${"-_".repeat(200)}`],
+      ["an ordinary text", "data:text/plain,Hello%20world"],
+      ["a very long one", `data:text/plain;base64,${base64("ordinary words. ".repeat(100_000))}`],
+    ])("CONTROL: %s is the same in both", (_, address) => {
+      const failed: unknown = JSON.parse(given(address, "incomplete") ?? "");
+      expect(failed).toEqual(JSON.parse(given(address, "completed") ?? "-"));
+    });
   });
 });

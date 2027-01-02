@@ -52,7 +52,7 @@
     "module": "index",
     "tag": "beta",
     "decl": [
-      "export interface OpenAIComputerCallResultItem {\n    type: \"computer_call_result\";\n    callId: string;\n    output: {\n        type: \"computer_screenshot\";\n        data: string;\n    };\n    id?: string;\n    providerData?: {\n        [k: string]: JsonValue;\n    };\n}"
+      "export interface OpenAIComputerCallResultItem {\n    type: \"computer_call_result\";\n    callId: string;\n    output: {\n        type: \"computer_screenshot\";\n        data: string;\n        providerData?: {\n            [k: string]: JsonValue;\n        };\n    };\n    id?: string;\n    providerData?: {\n        [k: string]: JsonValue;\n    };\n}"
     ]
   },
   "OpenAIContentPart": {
